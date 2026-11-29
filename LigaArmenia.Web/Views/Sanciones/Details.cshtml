@@ -1,0 +1,40 @@
+@model LigaArmenia.Application.DTOs.Sanciones.SancionDetalleDto
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
+@{
+    ViewData["Title"] = "Detalle de sanción";
+    var canResolve = Model.PuedeResolver && (await AuthorizationService.AuthorizeAsync(User, null, SystemPermissions.SancionesGestionar)).Succeeded;
+}
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Control disciplinario</span>
+        <h1 class="la-page-title">Detalle de sanción</h1>
+        <p class="la-page-description">Consulta la incidencia y su resolución.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (canResolve)
+        {
+            <a asp-action="Resolve" asp-route-id="@Model.Id" class="la-btn la-btn-primary">Registrar resolución</a>
+        }
+        <a asp-action="Index" class="la-btn la-btn-secondary">Volver al listado</a>
+    </div>
+</div>
+<div class="la-card mb-4">
+    <dl class="row mb-0">
+        <dt class="col-md-4">Jugador</dt><dd class="col-md-8">@Model.Jugador</dd>
+        <dt class="col-md-4">Estado</dt><dd class="col-md-8">@Model.Estado</dd>
+        <dt class="col-md-4">Motivo</dt><dd class="col-md-8 text-break">@Model.Motivo</dd>
+        <dt class="col-md-4">Artículo</dt><dd class="col-md-8">@(Model.Articulo ?? "—")</dd>
+        <dt class="col-md-4">Partidos impuestos</dt><dd class="col-md-8">@Model.PartidosImpuestos</dd>
+        <dt class="col-md-4">Partidos cumplidos</dt><dd class="col-md-8">@Model.PartidosCumplidos</dd>
+        <dt class="col-md-4">Vocalía de origen (ID)</dt><dd class="col-md-8">@(Model.VocaliaOrigenId?.ToString() ?? "—")</dd>
+        <dt class="col-md-4">Reunión de resolución (ID)</dt><dd class="col-md-8">@(Model.ReunionId?.ToString() ?? "—")</dd>
+        <dt class="col-md-4">Registro (UTC)</dt><dd class="col-md-8">@Model.CreadoEn.ToString("dd/MM/yyyy HH:mm")</dd>
+        <dt class="col-md-4">Resolución (UTC)</dt><dd class="col-md-8">@(Model.ResueltaEn?.ToString("dd/MM/yyyy HH:mm") ?? "Pendiente")</dd>
+        <dt class="col-md-4">Registrado por (ID)</dt><dd class="col-md-8">@(Model.CreadoPor?.ToString() ?? "—")</dd>
+        <dt class="col-md-4">Actualizado por (ID)</dt><dd class="col-md-8">@(Model.ActualizadoPor?.ToString() ?? "—")</dd>
+    </dl>
+</div>
+<div class="la-card">
+    <h2 class="la-card-title">Observaciones y fundamento</h2>
+    <div class="text-break" style="white-space: pre-wrap">@(Model.Observaciones ?? "Sin observaciones.")</div>
+</div>

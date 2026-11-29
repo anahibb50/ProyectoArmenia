@@ -39,6 +39,11 @@ public static class DependencyInjection
         services.AddScoped<IVocalRepository, VocalRepository>();
         services.AddScoped<ICampeonatoRepository, CampeonatoRepository>();
         services.AddScoped<INominaRepository, NominaRepository>();
+        services.AddScoped<ISancionRepository, SancionRepository>();
+        services.AddScoped<IReunionRepository, ReunionRepository>();
+        services.AddScoped<ICargoRepository, CargoRepository>();
+        services.AddScoped<ControlSuspensiones>();
+        services.AddScoped<LigaArmenia.Application.Interfaces.Services.IConsultaSuspensionService>(sp => sp.GetRequiredService<ControlSuspensiones>());
 
         // Opciones de configuración
         services.Configure<AdminSeedOptions>(configuration.GetSection(AdminSeedOptions.SectionName));

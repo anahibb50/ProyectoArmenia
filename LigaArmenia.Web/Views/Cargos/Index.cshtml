@@ -1,0 +1,50 @@
+@using LigaArmenia.Domain.Constants
+@using System.Globalization
+@model LigaArmenia.Web.ViewModels.Cargos.CargoIndexViewModel
+@{ var culturaMontos = CultureInfo.GetCultureInfo("es-EC");
+    ViewData["Title"] = "Arbitrajes y multas"; }
+<div class="la-page-header">
+    <div><span class="la-page-eyebrow">Control y reportes</span><h1 class="la-page-title">Arbitrajes y multas</h1>
+    <p class="la-page-description">Gestiona los cargos de cada encuentro y sus resoluciones.</p></div>
+    <a asp-action="Create" class="la-btn la-btn-primary">Nuevo cargo</a>
+</div>
+<div class="la-card mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-md-4"><label for="partidoId" class="la-form-label">Número de partido</label><input id="partidoId" name="partidoId" type="number" min="1" value="@Model.PartidoId" class="la-form-control" /></div>
+        <div class="col-md-4"><label for="estado" class="la-form-label">Estado</label><select id="estado" name="estado" class="la-form-select"><option value="">Todos</option>
+            @foreach (var estado in new[] { CargoReglas.Propuesto, CargoReglas.Confirmado, CargoReglas.Anulado }) { <option value="@estado" selected="@(Model.Estado == estado)">@estado</option> }
+        </select></div>
+        <div class="col-md-4 d-flex gap-2"><button class="la-btn la-btn-primary" type="submit">Filtrar</button><a asp-action="Index" class="la-btn la-btn-secondary">Limpiar</a></div>
+    </form>
+</div>
+<div class="la-card">
+    @if (Model.Cargos.Count == 0) { <p>No se encontraron cargos registrados.</p> }
+    else {
+        <div class="la-table-wrap"><table class="la-table"><thead><tr><th>Partido</th><th>Equipo</th><th>Concepto</th><th>Monto USD</th><th>Pagado USD</th><th>Saldo exigible USD</th><th>Estado / acta</th><th>Resolución</th></tr></thead><tbody>
+        @foreach (var cargo in Model.Cargos) {
+            <tr><td>#@cargo.PartidoId</td><td>@cargo.Equipo</td><td><strong>@cargo.Tipo</strong><div>Cargo #@cargo.Id</div><div>@cargo.Concepto</div></td><td>@cargo.Monto.ToString("N2", culturaMontos)</td><td>@cargo.Pagado.ToString("N2", culturaMontos)</td>
+            <td>@(cargo.Estado == CargoReglas.Confirmado ? (cargo.Monto - cargo.Pagado).ToString("N2", culturaMontos) : "—")</td>
+            <td>@cargo.Estado@if (cargo.ReunionId.HasValue) { <div>Acta #@cargo.ReunionId</div> }</td><td>
+            @if (cargo.Estado == CargoReglas.Propuesto) {
+                <form asp-action="Resolver" method="post" class="d-flex flex-column gap-2">
+                    <input type="hidden" name="id" value="@cargo.Id" />
+                    <select name="reunionId" class="la-form-select" aria-label="Acta de resolución" required><option value="">Seleccione acta</option>
+                    @foreach (var acta in Model.Actas.Where(a => a.Tipo == (cargo.Tipo == CargoReglas.Arbitraje ? CargoReglas.Tecnica : CargoReglas.Disciplina))) { <option value="@acta.Id">@acta.Numero — @acta.Tipo</option> }</select>
+                    @if (cargo.Tipo == CargoReglas.Arbitraje) { <small>Resuelve ambos cargos de arbitraje.</small> }
+                    <label for="fundamento-@cargo.Id" class="la-form-label">Fundamento (solo para anular)</label>
+                    <input id="fundamento-@cargo.Id" name="fundamento" maxlength="@CargoReglas.MaximoFundamento" class="la-form-control" />
+                    <small>En el acta debe constar una línea: Cargo #@cargo.Id: seguido del mismo fundamento.</small>
+                    <div class="d-flex gap-2"><button name="decision" value="CONFIRMAR" type="submit" class="la-btn la-btn-primary">Confirmar</button><button name="decision" value="ANULAR" type="submit" class="la-btn la-btn-secondary">Anular</button></div>
+                </form>
+            }
+            <a asp-action="Detalle" asp-route-id="@cargo.Id" class="la-btn la-btn-secondary mt-2">Detalle y pagos</a>
+            </td></tr>
+        }
+        </tbody></table></div>
+    }
+    <div class="d-flex gap-2 mt-3 align-items-center">
+        @if (Model.Pagina > 1) { <a asp-action="Index" asp-route-partidoId="@Model.PartidoId" asp-route-estado="@Model.Estado" asp-route-pagina="@(Model.Pagina - 1)" class="la-btn la-btn-secondary">Anterior</a> }
+        <span>Página @Model.Pagina</span>
+        @if (Model.Cargos.Count == 50 && Model.Pagina < 10000) { <a asp-action="Index" asp-route-partidoId="@Model.PartidoId" asp-route-estado="@Model.Estado" asp-route-pagina="@(Model.Pagina + 1)" class="la-btn la-btn-secondary">Siguiente</a> }
+    </div>
+</div>

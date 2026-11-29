@@ -1,0 +1,113 @@
+@model LigaArmenia.Application.DTOs.Sanciones.SancionPageDto
+@using Microsoft.AspNetCore.Authorization
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
+@{
+    ViewData["Title"] = "Control disciplinario";
+    var canCreate = (await AuthorizationService.AuthorizeAsync(User, null, SystemPermissions.SancionesGestionar)).Succeeded;
+    string Badge(string estado) => estado switch
+    {
+        SancionEstados.Preventiva => "la-badge-warning",
+        SancionEstados.Activa => "la-badge-danger",
+        SancionEstados.Cumplida => "la-badge-success",
+        _ => "la-badge-neutral"
+    };
+}
+
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Control y Reportes</span>
+        <h1 class="la-page-title">Control disciplinario</h1>
+        <p class="la-page-description">Consulta las sanciones registradas y el cumplimiento de suspensiones.</p>
+    </div>
+    @if (canCreate)
+    {
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-controller="Reuniones" asp-action="Index" class="la-btn la-btn-secondary">Actas de comisión</a>
+            <a asp-action="Create" class="la-btn la-btn-primary">+ Nueva sanción</a>
+        </div>
+    }
+</div>
+
+<div class="la-card mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-md-6">
+            <label for="busqueda" class="la-form-label">Buscar jugador</label>
+            <input id="busqueda" name="busqueda" value="@Model.Busqueda" maxlength="@SancionValidaciones.MaxBusqueda"
+                   class="la-form-control" placeholder="Nombre del jugador" />
+        </div>
+        <div class="col-md-3">
+            <label for="estado" class="la-form-label">Estado</label>
+            <select id="estado" name="estado" class="la-form-select">
+                <option value="">Todos</option>
+                @foreach (var estado in SancionEstados.Valores)
+                {
+                    <option value="@estado" selected="@(Model.Estado == estado)">@estado</option>
+                }
+            </select>
+        </div>
+        <input type="hidden" name="pageSize" value="@Model.PageSize" />
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="la-btn la-btn-primary w-100">Filtrar</button>
+            <a asp-action="Index" class="la-btn la-btn-secondary">Limpiar</a>
+        </div>
+    </form>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="la-empty-state">
+        <h2 class="la-card-title mb-2">No se encontraron sanciones</h2>
+        <p class="mb-0">No existen registros que coincidan con los filtros aplicados.</p>
+    </div>
+}
+else
+{
+    <div class="la-table-wrap mb-3">
+        <table class="la-table">
+            <thead>
+                <tr>
+                    <th>Jugador</th>
+                    <th>Motivo</th>
+                    <th>Artículo</th>
+                    <th>Estado</th>
+                    <th>Impuestos</th>
+                    <th>Cumplidos</th>
+                    <th>Pendientes</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sancion in Model.Items)
+                {
+                    <tr>
+                        <td class="fw-semibold">@sancion.Jugador</td>
+                        <td>@sancion.Motivo</td>
+                        <td>@(sancion.Articulo ?? "—")</td>
+                        <td><span class="la-badge @Badge(sancion.Estado)">@sancion.Estado</span></td>
+                        <td>@sancion.PartidosImpuestos</td>
+                        <td>@sancion.PartidosCumplidos</td>
+                        <td>@(sancion.PartidosPendientes?.ToString() ?? "—")</td>
+                        <td><a asp-action="Details" asp-route-id="@sancion.Id" class="la-btn la-btn-secondary la-btn-sm">Ver detalle</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>Mostrando @Model.Items.Count de @Model.TotalFiltered · Página @Model.Page de @Model.TotalPages</div>
+        <nav aria-label="Paginación de sanciones" class="d-flex gap-1">
+            @if (Model.Page > 1)
+            {
+                <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-estado="@Model.Estado"
+                   asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize"
+                   class="la-btn la-btn-secondary la-btn-sm">Anterior</a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-estado="@Model.Estado"
+                   asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize"
+                   class="la-btn la-btn-secondary la-btn-sm">Siguiente</a>
+            }
+        </nav>
+    </div>
+}

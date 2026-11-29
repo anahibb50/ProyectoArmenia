@@ -1,0 +1,55 @@
+@model LigaArmenia.Web.ViewModels.Reuniones.ResolverVocaliaViewModel
+@{
+    ViewData["Title"] = "Resolver vocalía";
+    var noPresentacion = Model.Detalle.NoPresentoLocal || Model.Detalle.NoPresentoVisitante;
+    var ambosAusentes = Model.Detalle.NoPresentoLocal && Model.Detalle.NoPresentoVisitante;
+    var suspendidos = Model.Detalle.IncidenciasSuspension.Count > 0;
+}
+<div class="la-page-header">
+    <div><span class="la-page-eyebrow">Comisión técnica</span><h1 class="la-page-title">Resolver vocalía</h1>
+    <p class="la-page-description">@Model.Detalle.Local vs @Model.Detalle.Visitante · Vocalía #@Model.Detalle.Id</p></div>
+    <div class="d-flex gap-2 flex-wrap"><a asp-action="Index" class="la-btn la-btn-secondary">Actas</a><a asp-action="Detalle" asp-route-id="@Model.Detalle.Id" class="la-btn la-btn-secondary">Volver</a></div>
+</div>
+<div class="la-card mb-4"><h2 class="la-card-title">Marcador en cancha</h2><p class="mb-0">@(Model.Detalle.GolesLocalCancha?.ToString() ?? "—") : @(Model.Detalle.GolesVisitanteCancha?.ToString() ?? "—")</p></div>
+@if (Model.Detalle.IncidenciasSuspension.Count > 0)
+{
+    <div class="la-alert la-alert-warning mb-3">
+        <strong>Participación de jugadores suspendidos</strong>
+        <ul class="mb-2">
+        @foreach (var incidencia in Model.Detalle.IncidenciasSuspension)
+        {
+            <li>@incidencia.Jugador · @incidencia.Equipo · Sanción #@incidencia.SancionId</li>
+        }
+        </ul>
+        <p class="mb-0">No se permite aprobar esta vocalía, incluso con marcador modificado, hasta disponer de la resolución reglamentaria correspondiente.</p>
+    </div>
+}
+@if (Model.Actas.Count == 0) { <div class="la-alert la-alert-warning">Registre primero un acta técnica con número de acta.</div> }
+<p class="la-form-hint">El cumplimiento automático requiere un partido efectivamente jugado, fechas reales, alineaciones de ambos equipos y nómina identificable. Si existen sanciones simultáneas o partidos fuera de orden, la aprobación se detiene hasta revisar el historial.</p>
+<div class="la-card">
+    <form asp-action="Resolver" asp-route-id="@Model.Detalle.Id" method="post">
+        <input asp-for="Version" type="hidden" />
+        <div asp-validation-summary="All" class="la-validation-error" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="ReunionId" class="la-form-label"></label><select asp-for="ReunionId" class="la-form-select"><option value="">Seleccione el acta</option>
+                @foreach (var a in Model.Actas) { <option value="@a.Id">@a.Fecha.ToString("dd/MM/yyyy") · @a.NumeroActa</option> }
+            </select></div>
+            <div class="col-md-6"><label asp-for="Decision" class="la-form-label">Decisión</label><select asp-for="Decision" class="la-form-select"><option value="">Seleccione</option>
+                @if (!suspendidos && !noPresentacion) { <option value="@ReunionReglas.Aprobada">Aprobar marcador en cancha</option> }
+                @if (!suspendidos && !ambosAusentes) { <option value="@ReunionReglas.Modificada">Aprobar con resultado modificado</option> }
+                <option value="@ReunionReglas.Observada">Observar vocalía</option>
+            </select></div>
+            @if (ambosAusentes) { <div class="col-12"><p class="la-alert la-alert-warning">Ambos equipos constan como ausentes. Registre una observación para aclarar el informe.</p></div> }
+            else if (noPresentacion) { <div class="col-12"><p class="la-alert la-alert-warning">No se presentó @(Model.Detalle.NoPresentoLocal ? Model.Detalle.Local : Model.Detalle.Visitante). El servidor calcula el resultado a favor del rival según los artículos 25, 34 y 47. Deje los goles oficiales vacíos.</p></div> }
+            <div class="col-12"><p class="la-form-hint mb-0">Ingrese goles oficiales solo para un resultado reglamentario manual. El marcador de cancha se conserva. Fundamente la decisión con el artículo aplicable y los hechos del informe.</p></div>
+            <div class="col-md-4"><label asp-for="GolesLocal" class="la-form-label">Goles oficiales local</label><input asp-for="GolesLocal" type="number" min="0" max="32767" class="la-form-control" /></div>
+            <div class="col-md-4"><label asp-for="GolesVisitante" class="la-form-label">Goles oficiales visitante</label><input asp-for="GolesVisitante" type="number" min="0" max="32767" class="la-form-control" /></div>
+            <div class="col-md-4"><label asp-for="TipoResultado" class="la-form-label">Tipo de resultado</label><select asp-for="TipoResultado" class="la-form-select"><option value="">Seleccione</option>@if (!noPresentacion) { <option value="@ReunionReglas.Reglamentario">Reglamentario</option> }
+                @if (noPresentacion && !ambosAusentes) { <option value="@ReunionReglas.NoPresentacion">No presentación</option> }</select></div>
+            <div class="col-12"><label asp-for="Fundamento" class="la-form-label"></label><textarea asp-for="Fundamento" rows="4" maxlength="@ReunionReglas.MaxTexto" class="la-form-control"></textarea></div>
+        </div>
+        <div class="d-flex gap-2 mt-4">@if (Model.Actas.Count == 0) { <button type="submit" class="la-btn la-btn-primary" disabled>Guardar resolución</button> }
+            else { <button type="submit" class="la-btn la-btn-primary">Guardar resolución</button> }<a asp-action="Detalle" asp-route-id="@Model.Detalle.Id" class="la-btn la-btn-secondary">Cancelar</a></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

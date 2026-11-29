@@ -1,0 +1,35 @@
+@model LigaArmenia.Web.ViewModels.Reuniones.ReunionIndexViewModel
+@{ ViewData["Title"] = "Reuniones y actas"; var hoy = LigaArmenia.Domain.Rules.ReglasJugador.Hoy().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
+<div class="la-page-header">
+    <div><span class="la-page-eyebrow">Control y reportes</span><h1 class="la-page-title">Reuniones y actas</h1>
+    <p class="la-page-description">Registra las actas que respaldan las decisiones de comisión.</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (Model.Panel.PuedeRevisar) { <a asp-action="Revision" class="la-btn la-btn-secondary">Revisión de vocalías</a> }
+        @if (Model.Panel.Tipos.Contains(ReunionReglas.Disciplina)) { <a asp-controller="Sanciones" asp-action="Index" class="la-btn la-btn-secondary">Sanciones</a> }
+    </div>
+</div>
+<div class="la-card mb-4">
+    <h2 class="la-card-title mb-3">Nueva acta</h2>
+    <form asp-action="Index" method="post" class="row g-3">
+        <div asp-validation-summary="All" class="la-validation-error" role="alert"></div>
+        <div class="col-md-4"><label asp-for="Fecha" class="la-form-label"></label><input asp-for="Fecha" type="date" max="@hoy" class="la-form-control" /></div>
+        <div class="col-md-4"><label asp-for="Tipo" class="la-form-label"></label><select asp-for="Tipo" class="la-form-select"><option value="">Seleccione</option>
+            @foreach (var tipo in Model.Panel.Tipos) { <option value="@tipo">@tipo</option> }
+        </select></div>
+        <div class="col-md-4"><label asp-for="NumeroActa" class="la-form-label"></label><input asp-for="NumeroActa" class="la-form-control" maxlength="@ReunionReglas.MaxNumeroActa" /></div>
+        <div class="col-12"><label asp-for="Observaciones" class="la-form-label"></label><textarea asp-for="Observaciones" rows="3" maxlength="@ReunionReglas.MaxTexto" class="la-form-control"></textarea></div>
+        <div class="col-12"><button type="submit" class="la-btn la-btn-primary">Registrar acta</button></div>
+    </form>
+</div>
+<div class="la-card">
+    <h2 class="la-card-title mb-3">Actas registradas · @Model.Panel.Actas.Count</h2>
+    @if (Model.Panel.Actas.Count == 0) { <p>No hay actas registradas.</p> }
+    else {
+        <div class="la-table-wrap"><table class="la-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Número de acta</th><th>Observaciones</th></tr></thead><tbody>
+        @foreach (var acta in Model.Panel.Actas) {
+            <tr><td>@acta.Fecha.ToString("dd/MM/yyyy")</td><td>@acta.Tipo</td><td>@acta.NumeroActa</td><td class="text-break">@acta.Observaciones</td></tr>
+        }
+        </tbody></table></div>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

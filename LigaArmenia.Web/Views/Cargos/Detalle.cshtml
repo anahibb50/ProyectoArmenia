@@ -1,0 +1,50 @@
+@using LigaArmenia.Domain.Constants
+@using System.Globalization
+@model LigaArmenia.Web.ViewModels.Cargos.PagoCargoViewModel
+@{
+    var culturaMontos = CultureInfo.GetCultureInfo("es-EC");
+    ViewData["Title"] = "Detalle y pagos";
+    var detalle = Model.Detalle!;
+    var cargo = detalle.Cargo;
+    var saldo = cargo.Monto - cargo.Pagado;
+}
+<div class="la-page-header">
+    <div><span class="la-page-eyebrow">Gestión financiera</span><h1 class="la-page-title">Detalle y pagos</h1>
+        <p class="la-page-description">Cargo #@cargo.Id · Partido #@cargo.PartidoId · @cargo.Equipo</p></div>
+    <a asp-action="Index" asp-route-partidoId="@cargo.PartidoId" class="la-btn la-btn-secondary">Volver al listado</a>
+</div>
+<div class="la-card mb-4">
+    <h2 class="h5">@cargo.Tipo — @cargo.Concepto</h2>
+    <p>Estado: @cargo.Estado @if (cargo.ReunionId.HasValue) { <span>· Acta #@cargo.ReunionId</span> }</p>
+    <div class="row g-3">
+        <div class="col-md-4"><small>Monto del cargo</small><h3 class="h4">USD @cargo.Monto.ToString("N2", culturaMontos)</h3></div>
+        <div class="col-md-4"><small>Total pagado</small><h3 class="h4">USD @cargo.Pagado.ToString("N2", culturaMontos)</h3></div>
+        <div class="col-md-4"><small>Saldo exigible</small><h3 class="h4">@(cargo.Estado == CargoReglas.Confirmado ? "USD " + saldo.ToString("N2", culturaMontos) : "No aplica")</h3></div>
+    </div>
+    @if (saldo < 0) { <div class="alert alert-warning">El historial supera el monto del cargo. Requiere revisión administrativa.</div> }
+</div>
+<div asp-validation-summary="All" class="la-validation-error" role="alert"></div>
+@if (cargo.Estado == CargoReglas.Confirmado && saldo > 0) {
+    <div class="la-card mb-4">
+        <h2 class="h5">Registrar pago o abono</h2>
+        <form asp-action="Pagar" method="post" class="row g-3">
+            <input asp-for="CargoId" type="hidden" />
+            <div class="col-md-6"><label asp-for="Monto" class="la-form-label">Monto USD</label><input asp-for="Monto" type="text" inputmode="decimal" maxlength="11" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" class="la-form-control" required /><span asp-validation-for="Monto" class="la-validation-error"></span></div>
+            <div class="col-md-6"><label asp-for="Referencia" class="la-form-label">Referencia de comprobante o recibo</label><input asp-for="Referencia" maxlength="@CargoReglas.MaximoReferencia" class="la-form-control" required /><span asp-validation-for="Referencia" class="la-validation-error"></span></div>
+            <div class="col-12"><small>Use una referencia distinta para cada abono. Si el comprobante cubre varios cargos, solicite revisión administrativa. El saldo se valida nuevamente al guardar.</small></div>
+            <div class="col-12"><button type="submit" class="la-btn la-btn-primary">Registrar pago</button></div>
+        </form>
+    </div>
+} else if (cargo.Estado == CargoReglas.Confirmado && saldo == 0) {
+    <div class="alert alert-success">Cargo pagado en su totalidad.</div>
+} else { <div class="alert alert-warning">No se admiten pagos para este cargo.</div> }
+<div class="la-card">
+    <h2 class="h5">Historial de pagos</h2>
+    @if (detalle.Pagos.Count == 0) { <p>No hay pagos registrados.</p> }
+    else {
+        <div class="la-table-wrap"><table class="la-table"><thead><tr><th>Pago</th><th>Fecha (UTC)</th><th>Referencia</th><th>Monto USD</th><th>Usuario</th></tr></thead><tbody>
+        @foreach (var pago in detalle.Pagos) { <tr><td>#@pago.Id</td><td>@pago.PagadoEn.ToString("dd/MM/yyyy HH:mm")</td><td>@(pago.Referencia ?? "—")</td><td>@pago.Monto.ToString("N2", culturaMontos)</td><td>@(pago.CreadoPor?.ToString() ?? "—")</td></tr> }
+        </tbody></table></div>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
