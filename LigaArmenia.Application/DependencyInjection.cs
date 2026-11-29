@@ -14,6 +14,9 @@ public static class DependencyInjection
         services.AddScoped<IVocalService, VocalService>();
         services.AddScoped<ICampeonatoService, CampeonatoService>();
         services.AddScoped<INominaService, NominaService>();
+        services.AddScoped<ISancionService, SancionService>();
+        services.AddScoped<IReunionService, ReunionService>();
+        services.AddScoped<ICargoService, CargoService>();
         return services;
     }
 }

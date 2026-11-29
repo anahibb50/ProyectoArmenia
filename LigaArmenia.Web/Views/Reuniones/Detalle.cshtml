@@ -1,0 +1,55 @@
+@model LigaArmenia.Web.ViewModels.Reuniones.VocaliaDetalleViewModel
+@{ ViewData["Title"] = "Informe de vocalía"; var detalle = Model.Detalle; }
+<div class="la-page-header"><div><span class="la-page-eyebrow">Comisión técnica</span><h1 class="la-page-title">@detalle.Local vs @detalle.Visitante</h1><p class="la-page-description">Vocalía #@detalle.Id · @detalle.Estado</p></div><a asp-action="Revision" class="la-btn la-btn-secondary">Volver a revisión</a></div>
+<div class="la-card mb-4"><h2 class="la-card-title">Marcadores</h2><dl class="row mb-0">
+    <dt class="col-md-4">En cancha</dt><dd class="col-md-8">@(detalle.GolesLocalCancha?.ToString() ?? "—") : @(detalle.GolesVisitanteCancha?.ToString() ?? "—")</dd>
+    <dt class="col-md-4">Oficial</dt><dd class="col-md-8">@(detalle.GolesLocalOficial?.ToString() ?? "—") : @(detalle.GolesVisitanteOficial?.ToString() ?? "—")</dd>
+</dl></div>
+<div class="la-card"><h2 class="la-card-title">Informes y observaciones</h2><dl class="row mb-0">
+    <dt class="col-md-4">Árbitro</dt><dd class="col-md-8 text-break" style="white-space: pre-wrap">@(detalle.InformeArbitro ?? "—")</dd>
+    <dt class="col-md-4">Vocal</dt><dd class="col-md-8 text-break" style="white-space: pre-wrap">@(detalle.InformeVocal ?? "—")</dd>
+    <dt class="col-md-4">Incidentes generales</dt><dd class="col-md-8 text-break" style="white-space: pre-wrap">@(detalle.Incidentes ?? "—")</dd>
+    <dt class="col-md-4">Capitán local</dt><dd class="col-md-8 text-break">@(detalle.ObservacionesLocal ?? "—")</dd>
+    <dt class="col-md-4">Capitán visitante</dt><dd class="col-md-8 text-break">@(detalle.ObservacionesVisitante ?? "—")</dd>
+    <dt class="col-md-4">No presentación</dt><dd class="col-md-8">@(detalle.NoPresentoLocal ? detalle.Local : "") @(detalle.NoPresentoVisitante ? detalle.Visitante : "") @(!detalle.NoPresentoLocal && !detalle.NoPresentoVisitante ? "No registrada" : "")</dd>
+    <dt class="col-md-4">Incumplimiento de vocalía</dt><dd class="col-md-8">@(detalle.NoHizoVocalia ? "No hizo vocalía. " : "") @(detalle.MalaVocalia ? "Mala vocalía." : "") @(!detalle.NoHizoVocalia && !detalle.MalaVocalia ? "No registrado" : "")</dd>
+    <dt class="col-md-4">Pagos y deudas informados</dt><dd class="col-md-8 text-break" style="white-space: pre-wrap">@(detalle.PagosDeudasNotas ?? "—")</dd>
+</dl></div>
+
+@if (detalle.IncidenciasSuspension.Count > 0)
+{
+    <div class="la-alert la-alert-warning mb-3">
+        <strong>Participación de jugadores suspendidos</strong>
+        <ul class="mb-2">
+        @foreach (var incidencia in detalle.IncidenciasSuspension)
+        {
+            <li>@incidencia.Jugador · @incidencia.Equipo · Sanción #@incidencia.SancionId</li>
+        }
+        </ul>
+        <p class="mb-0">No se permite aprobar esta vocalía, incluso con marcador modificado, hasta disponer de la resolución reglamentaria correspondiente.</p>
+    </div>
+}
+<div class="la-card mt-4">
+    <h2 class="la-card-title mb-3">Decisión de comisión técnica</h2>
+    @if (detalle.NoPresentoLocal || detalle.NoPresentoVisitante) { <p class="la-alert la-alert-warning">Existe una no presentación registrada. Revise el resultado reglamentario antes de aprobar.</p> }
+    <div class="d-flex gap-2 flex-wrap">
+        @if (detalle.Estado == ReunionReglas.PendienteRevision) {
+            <form asp-action="Iniciar" asp-route-id="@detalle.Id" method="post">
+                <input type="hidden" name="version" value="@detalle.Version" />
+                <button type="submit" class="la-btn la-btn-secondary">Iniciar revisión</button>
+            </form>
+        }
+        @if (detalle.PuedeResolver) { <a asp-action="Resolver" asp-route-id="@detalle.Id" class="la-btn la-btn-primary">Registrar resolución</a> }
+        else if (detalle.Estado == ReunionReglas.Observada) { <p class="mb-0">Vocalía observada. Consulte el fundamento en el historial. La corrección y el reenvío deben realizarse mediante el flujo autorizado del vocal.</p> }
+        else { <p class="mb-0">La vocalía no está pendiente de resolución.</p> }
+    </div>
+</div>
+<div class="la-card mt-4">
+    <h2 class="la-card-title mb-3">Historial de resoluciones</h2>
+    @if (Model.Historial.Count == 0) { <p>No hay resoluciones registradas.</p> }
+    else { <div class="la-table-wrap"><table class="la-table"><thead><tr><th>Fecha UTC</th><th>Acta (ID)</th><th>Decisión</th><th>Resultado</th><th>Fundamento</th><th>Usuario (ID)</th></tr></thead><tbody>
+        @foreach (var r in Model.Historial) {
+            <tr><td>@r.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@r.ReunionId</td><td>@r.Decision</td><td>@(r.GolesLocal?.ToString() ?? "—") : @(r.GolesVisitante?.ToString() ?? "—") @r.TipoResultado</td><td class="text-break">@r.Fundamento</td><td>@r.UsuarioId</td></tr>
+        }
+    </tbody></table></div> }
+</div>

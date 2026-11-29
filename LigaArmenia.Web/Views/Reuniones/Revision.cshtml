@@ -1,0 +1,20 @@
+@model LigaArmenia.Web.ViewModels.Reuniones.RevisionIndexViewModel
+@{
+    ViewData["Title"] = "Revisión de vocalías";
+    string[] estados = [ReunionReglas.PendienteRevision, ReunionReglas.EnRevision, ReunionReglas.Observada, ReunionReglas.Aprobada];
+}
+<div class="la-page-header"><div><span class="la-page-eyebrow">Comisión técnica</span><h1 class="la-page-title">Revisión de vocalías</h1><p class="la-page-description">Consulta los informes enviados y sus estados.</p></div>
+    <a asp-action="Index" class="la-btn la-btn-secondary">Actas de comisión</a></div>
+<div class="la-card mb-4"><form method="get" asp-action="Revision" class="row g-3 align-items-end">
+    <div class="col-md-8"><label class="la-form-label" for="estado">Estado</label><select id="estado" name="estado" class="la-form-select"><option value="">Todos</option>
+        @foreach (var estado in estados) { <option value="@estado" selected="@(Model.Estado == estado)">@estado</option> }
+    </select></div><div class="col-md-4"><button type="submit" class="la-btn la-btn-primary w-100">Filtrar</button></div>
+</form></div>
+<div class="la-card"><h2 class="la-card-title mb-3">Vocalías · @Model.Vocalias.Count</h2>
+@if (Model.Vocalias.Count == 0) { <p>No hay vocalías en estos estados.</p> }
+else { <div class="la-table-wrap"><table class="la-table"><thead><tr><th>Fecha</th><th>Partido</th><th>Marcador en cancha</th><th>Estado</th><th>Incidentes</th><th>Acción</th></tr></thead><tbody>
+@foreach (var v in Model.Vocalias) {
+<tr><td>@(v.Fecha?.ToString("dd/MM/yyyy") ?? "—")</td><td>@v.Local vs @v.Visitante</td><td>@(v.GolesLocal?.ToString() ?? "—") : @(v.GolesVisitante?.ToString() ?? "—")</td><td>@v.Estado</td><td class="text-break">@v.Incidentes</td><td><a asp-action="Detalle" asp-route-id="@v.Id" class="la-btn la-btn-secondary la-btn-sm">Ver informe</a></td></tr>
+}
+</tbody></table></div> }
+</div>

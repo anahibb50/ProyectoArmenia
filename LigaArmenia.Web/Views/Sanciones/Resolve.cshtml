@@ -1,0 +1,64 @@
+@model LigaArmenia.Web.ViewModels.Sanciones.ResolverSancionViewModel
+@{
+    ViewData["Title"] = "Resolver sanción";
+}
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Control disciplinario · Comisión</span>
+        <h1 class="la-page-title">Resolver sanción preventiva</h1>
+        <p class="la-page-description">@Model.Detalle.Jugador · @Model.Detalle.Motivo</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="Reuniones" asp-action="Index" class="la-btn la-btn-secondary">Actas de comisión</a>
+        <a asp-action="Details" asp-route-id="@Model.Detalle.Id" class="la-btn la-btn-secondary">Volver al detalle</a>
+    </div>
+</div>
+@if (Model.Reuniones.Count == 0)
+{
+    <div class="la-alert la-alert-warning" role="alert">No hay actas de disciplina disponibles. Registre primero la reunión correspondiente.</div>
+}
+<div class="la-alert la-alert-warning" role="alert">La resolución definitiva está bloqueada hasta que se puedan verificar las dos firmas de la Comisión de Disciplina (Art. 91).</div>
+<div class="la-card">
+    <form asp-action="Resolve" asp-route-id="@Model.Detalle.Id" method="post">
+        <div asp-validation-summary="All" class="la-validation-error" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="ReunionId" class="la-form-label"></label>
+                <select asp-for="ReunionId" class="la-form-select">
+                    <option value="">Seleccione el acta</option>
+                    @foreach (var reunion in Model.Reuniones)
+                    {
+                        <option value="@reunion.Id">@reunion.Fecha.ToString("dd/MM/yyyy") · @reunion.NumeroActa</option>
+                    }
+                </select>
+                <span asp-validation-for="ReunionId" class="la-validation-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Decision" class="la-form-label"></label>
+                <select asp-for="Decision" class="la-form-select">
+                    <option value="">Seleccione la decisión</option>
+                    <option value="@SancionEstados.Activa">Confirmar suspensión</option>
+                    <option value="@SancionEstados.Anulada">Anular preventiva</option>
+                </select>
+                <span asp-validation-for="Decision" class="la-validation-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PartidosImpuestos" class="la-form-label"></label>
+                <input asp-for="PartidosImpuestos" type="number" min="1" max="@short.MaxValue" step="1" class="la-form-control" />
+                <span asp-validation-for="PartidosImpuestos" class="la-validation-error"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Fundamento" class="la-form-label"></label>
+                <textarea asp-for="Fundamento" rows="4" maxlength="2000" class="la-form-control"></textarea>
+                <span asp-validation-for="Fundamento" class="la-validation-error"></span>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="la-btn la-btn-primary" disabled>Guardar resolución</button>
+            <a asp-action="Details" asp-route-id="@Model.Detalle.Id" class="la-btn la-btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

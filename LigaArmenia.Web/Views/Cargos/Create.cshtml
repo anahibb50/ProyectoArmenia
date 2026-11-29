@@ -1,0 +1,45 @@
+@using LigaArmenia.Domain.Constants
+@using System.Globalization
+@model LigaArmenia.Web.ViewModels.Cargos.NuevoCargoViewModel
+@{ var culturaMontos = CultureInfo.GetCultureInfo("es-EC");
+    ViewData["Title"] = "Nuevo cargo"; }
+<div class="la-page-header"><div><span class="la-page-eyebrow">Arbitrajes y multas</span><h1 class="la-page-title">Nuevo cargo</h1>
+<p class="la-page-description">Selecciona el encuentro y registra el valor respaldado por el reglamento.</p></div><a asp-action="Index" class="la-btn la-btn-secondary">Volver</a></div>
+<div class="la-card mb-4">
+    <form asp-action="Create" method="get" class="row g-3 align-items-end">
+        <div class="col-md-9"><label for="partido" class="la-form-label">Partido</label><select id="partido" name="partidoId" class="la-form-select" required><option value="">Seleccione un partido</option>
+            @foreach (var p in Model.Partidos) { <option value="@p.Id" selected="@(p.Id == Model.PartidoId)">#@p.Id — @p.Local vs @p.Visitante — @p.Fecha</option> }
+        </select></div><div class="col-md-3"><button class="la-btn la-btn-secondary" type="submit">Cargar partido</button></div>
+    </form>
+</div>
+@if (Model.Partidos.Count == 0) { <div class="alert alert-warning">No hay partidos registrados.</div> }
+@if (Model.Opciones is { } opciones) {
+    <div class="la-card mb-4">
+        <h2 class="la-card-title">Configurar costo de arbitraje</h2>
+        <form asp-action="ConfigurarArbitraje" method="post" class="row g-3 align-items-end">
+            <input type="hidden" name="partidoId" value="@opciones.Partido.Id" />
+            <div class="col-md-8">
+                <label for="costo" class="la-form-label">Costo total del partido (USD)</label>
+                <input id="costo" name="costo" inputmode="decimal" maxlength="11" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" value="@opciones.Partido.Arbitraje.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="la-form-control" required />
+            </div>
+            <div class="col-md-4"><button type="submit" class="la-btn la-btn-secondary">Guardar costo</button></div>
+        </form>
+        <p class="mt-2 mb-0">El costo solo puede cambiarse antes de generar cargos de arbitraje vigentes.</p>
+    </div>
+    <div class="la-card"><form asp-action="Create" method="post" class="row g-3">
+        <input asp-for="PartidoId" type="hidden" />
+        <div asp-validation-summary="All" class="la-validation-error" role="alert"></div>
+        <div class="col-12"><strong>@opciones.Partido.Local vs @opciones.Partido.Visitante</strong><p>Costo de arbitraje configurado: USD @opciones.Partido.Arbitraje.ToString("N2", culturaMontos)</p></div>
+        <div class="col-md-6"><label asp-for="Tipo" class="la-form-label">Tipo</label><select asp-for="Tipo" class="la-form-select" required><option value="">Seleccione un tipo de cargo</option><option value="@CargoReglas.Arbitraje">Arbitraje (reparto automático)</option><option value="@CargoReglas.Amarilla">Tarjeta amarilla</option><option value="@CargoReglas.Multa">Multa</option><option value="@CargoReglas.Otro">Otro</option></select><span asp-validation-for="Tipo" class="la-validation-error"></span></div>
+        <div class="col-md-6"><label asp-for="EquipoId" class="la-form-label">Equipo (excepto arbitraje)</label><select asp-for="EquipoId" class="la-form-select"><option value="">Seleccione</option>@foreach (var e in opciones.Equipos) { <option value="@e.Id">@e.Nombre</option> }</select></div>
+        <div class="col-12"><label asp-for="Concepto" class="la-form-label">Tarifa autorizada (excepto arbitraje)</label>
+            <select asp-for="Concepto" class="la-form-select"><option value="">Seleccione tarifa</option>
+                @foreach (var tarifa in opciones.Tarifas) { <option value="@tarifa.Codigo">@tarifa.Codigo — @tarifa.Tipo — @tarifa.Descripcion — USD @tarifa.Monto.ToString("N2", culturaMontos)</option> }
+            </select>
+            @if (opciones.Tarifas.Count == 0) { <div class="alert alert-warning mt-2">No hay tarifas autorizadas configuradas. No se pueden proponer multas.</div> }
+        </div>
+        <div class="col-12"><label asp-for="EventoId" class="la-form-label">Evento (obligatorio para amarilla)</label><select asp-for="EventoId" class="la-form-select"><option value="">Sin evento</option>@foreach (var e in opciones.Eventos) { <option value="@e.Id">#@e.Id — @e.Tipo — minuto @e.Minuto — equipo @e.EquipoId</option> }</select></div>
+        <div class="col-12"><p>El arbitraje requiere un porcentaje autorizado. Las multas usan la tarifa del servidor, no un monto ingresado manualmente.</p><button class="la-btn la-btn-primary" type="submit">Registrar propuesta</button></div>
+    </form></div>
+}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

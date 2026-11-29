@@ -1,0 +1,85 @@
+@model LigaArmenia.Web.ViewModels.Sanciones.RegistroSancionViewModel
+@{
+    ViewData["Title"] = "Nueva sanción";
+}
+
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Control disciplinario · Registro</span>
+        <h1 class="la-page-title">Nueva sanción</h1>
+        <p class="la-page-description">Registra una incidencia preventiva para su revisión por la comisión.</p>
+    </div>
+    <a asp-action="Index" class="la-btn la-btn-secondary">Volver al listado</a>
+</div>
+
+<div class="la-card mb-4">
+    <form asp-action="Create" method="get" class="row g-3 align-items-end">
+        <div class="col-md-9">
+            <label for="busquedaJugador" class="la-form-label">Buscar jugador por nombre</label>
+            <input id="busquedaJugador" name="busqueda" value="@Model.Busqueda" maxlength="@SancionValidaciones.MaxBusqueda" class="la-form-control" />
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="la-btn la-btn-secondary w-100">Buscar</button>
+        </div>
+    </form>
+    <div class="la-form-hint mt-2">Se muestran hasta 50 jugadores activos. Refina la búsqueda si no encuentras al jugador.</div>
+</div>
+
+@if (Model.Jugadores.Count == 0)
+{
+    <div class="la-alert la-alert-warning" role="alert">No hay jugadores activos que coincidan con la búsqueda. No se puede registrar una sanción sin un jugador existente.</div>
+}
+
+<div class="la-card">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="All" role="alert" class="la-validation-error"></div>
+        <input asp-for="Busqueda" type="hidden" />
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="JugadorId" class="la-form-label"></label>
+                <select asp-for="JugadorId" class="la-form-select">
+                    <option value="">Seleccione un jugador</option>
+                    @foreach (var jugador in Model.Jugadores)
+                    {
+                        <option value="@jugador.Id">@jugador.Nombres (ID @jugador.Id)</option>
+                    }
+                </select>
+                <span asp-validation-for="JugadorId" class="la-validation-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Articulo" class="la-form-label"></label>
+                <input asp-for="Articulo" maxlength="40" class="la-form-control" />
+                <span asp-validation-for="Articulo" class="la-validation-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PartidosImpuestos" class="la-form-label"></label>
+                <input asp-for="PartidosImpuestos" type="number" min="0" max="@short.MaxValue" step="1" class="la-form-control" />
+                <div class="la-form-hint">Usa 0 si la cantidad está pendiente de resolución.</div>
+                <span asp-validation-for="PartidosImpuestos" class="la-validation-error"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Motivo" class="la-form-label"></label>
+                <textarea asp-for="Motivo" rows="3" maxlength="350" class="la-form-control"></textarea>
+                <span asp-validation-for="Motivo" class="la-validation-error"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Observaciones" class="la-form-label"></label>
+                <textarea asp-for="Observaciones" rows="3" maxlength="2000" class="la-form-control"></textarea>
+                <span asp-validation-for="Observaciones" class="la-validation-error"></span>
+                <div class="la-form-hint">Identifique la fecha, encuentro u otro dato del incidente si existe una preventiva similar.</div>
+            </div>
+            <div class="col-12">
+                <span class="la-badge la-badge-warning">@SancionEstados.Preventiva</span>
+                <p class="la-form-hint mt-2">La resolución definitiva corresponde a la comisión.</p>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="la-btn la-btn-primary" disabled="@(Model.Jugadores.Count == 0)">Registrar sanción</button>
+            <a asp-action="Index" class="la-btn la-btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
