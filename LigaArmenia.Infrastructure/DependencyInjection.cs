@@ -42,17 +42,20 @@ public static class DependencyInjection
         services.AddScoped<ISancionRepository, SancionRepository>();
         services.AddScoped<IReunionRepository, ReunionRepository>();
         services.AddScoped<ICargoRepository, CargoRepository>();
+        services.AddScoped<IVocaliaMovilRepository, VocaliaMovilRepository>();
         services.AddScoped<ControlSuspensiones>();
         services.AddScoped<LigaArmenia.Application.Interfaces.Services.IConsultaSuspensionService>(sp => sp.GetRequiredService<ControlSuspensiones>());
 
         // Opciones de configuración
         services.Configure<AdminSeedOptions>(configuration.GetSection(AdminSeedOptions.SectionName));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<QrTokenOptions>(configuration.GetSection(QrTokenOptions.SectionName));
 
         // Servicios técnicos de seguridad
         services.AddSingleton<IPasswordHasherService, AspNetPasswordHasherService>();
         services.AddSingleton<ILoginAttemptTracker, MemoryLoginAttemptTracker>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddSingleton<IJugadorQrTokenService, HmacJugadorQrTokenService>();
         services.AddScoped<IUserSecurityStateService, UserSecurityStateService>();
         services.AddScoped<IVocaliaOwnershipService, VocaliaOwnershipService>();
         services.AddScoped<IAdminSeeder, AdminSeeder>();
