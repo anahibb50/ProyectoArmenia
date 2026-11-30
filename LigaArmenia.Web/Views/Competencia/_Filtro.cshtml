@@ -1,0 +1,38 @@
+@model LigaArmenia.Web.ViewModels.Competencia.FiltroCompetencia
+@{
+    var accion = ViewContext.RouteData.Values["action"]?.ToString();
+}
+@if (Model.Categoria is { } categoria)
+{
+    <div class="d-flex flex-wrap gap-3 mb-4">
+        <form method="get" asp-action="@accion" class="d-flex flex-wrap gap-2 align-items-end">
+            <div>
+                <label for="categoriaId" class="la-form-label">Temporada y categoría</label>
+                <select id="categoriaId" name="categoriaId" class="la-form-select">
+                    @foreach (var opcion in Model.Categorias)
+                    {
+                        <option value="@opcion.Id" selected="@(opcion.Id == categoria.Id)">@opcion.Temporada · @opcion.Nombre</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="la-btn la-btn-secondary">Ver categoría</button>
+        </form>
+        <form method="get" asp-action="@accion" class="d-flex flex-wrap gap-2 align-items-end">
+            <input type="hidden" name="categoriaId" value="@categoria.Id" />
+            <div>
+                <label for="etapa" class="la-form-label">Etapa</label>
+                <select id="etapa" name="etapa" class="la-form-select">
+                    @foreach (var fase in categoria.Etapas)
+                    {
+                        <option value="@fase.Numero" selected="@(fase.Numero == Model.Etapa?.Numero)">@fase.Nombre</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="la-btn la-btn-secondary">Ver etapa</button>
+        </form>
+    </div>
+}
+else
+{
+    <p>Por el momento no hay categorías disponibles.</p>
+}

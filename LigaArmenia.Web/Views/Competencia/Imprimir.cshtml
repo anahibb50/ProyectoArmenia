@@ -1,0 +1,15 @@
+@model LigaArmenia.Web.ViewModels.Competencia.ReportePartidosViewModel
+@{
+    Layout = "_CompetenciaPublica";
+    ViewData["Title"] = Model.Titulo;
+}
+<div class="competencia-herramientas mb-3">
+    <a asp-action="Reportes" asp-route-categoriaId="@Model.Filtro.Categoria?.Id" asp-route-etapa="@Model.Filtro.Etapa?.Numero">Volver a reportes</a>
+    <button type="button" class="la-btn la-btn-secondary" onclick="window.print()">Imprimir</button>
+</div>
+<h1 class="la-page-title">@Model.Titulo</h1>
+@if (Model.Filtro.Categoria is { } categoria)
+{
+    <p>@categoria.Temporada · @categoria.Nombre · @Model.Filtro.Etapa?.Nombre</p>
+}
+<partial name="_PartidosImprimibles" model="Model" />
