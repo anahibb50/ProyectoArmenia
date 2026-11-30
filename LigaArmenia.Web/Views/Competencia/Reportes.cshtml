@@ -1,0 +1,62 @@
+@model LigaArmenia.Web.ViewModels.Competencia.ReportesViewModel
+@{
+    ViewData["Title"] = "Reportes";
+}
+<div class="la-page-header">
+    <h1 class="la-page-title">Reportes</h1>
+</div>
+<partial name="_Filtro" model="Model.Filtro" />
+@if (Model.Filtro.Categoria is { } categoria && Model.Filtro.Etapa is { } etapa)
+{
+    <div class="d-flex gap-2 flex-wrap mb-4">
+        <a class="la-btn la-btn-secondary" asp-action="Imprimir" asp-route-tipo="programacion" asp-route-categoriaId="@categoria.Id" asp-route-etapa="@etapa.Numero">Imprimir programación</a>
+        <a class="la-btn la-btn-secondary" asp-action="Imprimir" asp-route-tipo="resultados" asp-route-categoriaId="@categoria.Id" asp-route-etapa="@etapa.Numero">Imprimir resultados</a>
+    </div>
+}
+@if (Model.PuedeVerSanciones)
+{
+    <form asp-action="ImprimirSanciones" method="get" class="la-card mb-4">
+        <h2 class="h5">Sanciones</h2>
+        <div class="d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label class="la-form-label" for="estado">Estado</label>
+                <select id="estado" name="estado" class="la-form-select">
+                    <option value="">Todos los estados</option>
+                    @foreach (var estado in SancionEstados.Valores)
+                    {
+                        <option value="@estado">@estado</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="la-btn la-btn-secondary">Imprimir sanciones</button>
+        </div>
+    </form>
+}
+@if (Model.PuedeVerVocalias && Model.Filtro.Categoria is not null)
+{
+    <section class="la-card mb-4">
+        <h2 class="h5">Vocalías en PDF</h2>
+        @if (Model.Partidos.Count == 0)
+        {
+            <p class="mb-0">No hay vocalías registradas en esta etapa.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table la-table">
+                    <thead><tr><th>Fecha</th><th>Partido</th><th>Documento</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model.Partidos)
+                        {
+                            <tr>
+                                <td>@(p.Fecha?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                <td>@p.Local – @p.Visitante</td>
+                                <td><a asp-action="VocaliaPdf" asp-route-id="@p.Id">Descargar PDF</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

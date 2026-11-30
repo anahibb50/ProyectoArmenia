@@ -9,6 +9,7 @@
     }
 
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     bool Can(string permission) => state?.HasPermission(permission) == true;
     bool IsAdmin() => state?.IsAdmin == true;
 }
@@ -81,7 +82,6 @@
             }
         }
 
-        @* Estructura preparada para los módulos asignados a los demás integrantes (sin enlaces rotos) *@
         @if (Can(SystemPermissions.CampeonatosConsultar) || Can(SystemPermissions.EquiposConsultar) || Can(SystemPermissions.PartidosConsultar))
         {
             <div class="la-nav-section-title">Gestión Deportiva</div>
@@ -110,17 +110,16 @@
 
             @if (Can(SystemPermissions.PartidosConsultar))
             {
-                <div class="la-nav-link la-nav-upcoming" title="Módulo en desarrollo">
+                <a class="la-nav-link @(currentController == "Competencia" && currentAction is ("Index" or "Editar") ? "active" : "")" asp-controller="Competencia" asp-action="Index">
                     <span class="la-nav-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     </span>
                     <span class="la-nav-label">Partidos y Horarios</span>
-                    <span class="la-nav-tag">Pronto</span>
-                </div>
+                </a>
             }
         }
 
-        @if (Can(SystemPermissions.VocaliasRevisar) || Can(SystemPermissions.SancionesConsultar) || Can(SystemPermissions.ReportesConsultar))
+        @if (Can(SystemPermissions.VocaliasRevisar) || Can(SystemPermissions.SancionesConsultar) || Can(SystemPermissions.ReportesConsultar) || Can(SystemPermissions.PosicionesConsultar))
         {
             <div class="la-nav-section-title">Control y Reportes</div>
 
@@ -146,15 +145,24 @@
                 </a>
             }
 
+            @if (Can(SystemPermissions.PosicionesConsultar))
+            {
+                <a class="la-nav-link @(currentController == "Competencia" && currentAction == "Posiciones" ? "active" : "")" asp-controller="Competencia" asp-action="Posiciones">
+                    <span class="la-nav-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 20v-5h4v5m2 0V9h4v11m2 0v-8h4v8"/></svg>
+                    </span>
+                    <span class="la-nav-label">Posiciones</span>
+                </a>
+            }
+
             @if (Can(SystemPermissions.ReportesConsultar))
             {
-                <div class="la-nav-link la-nav-upcoming" title="Módulo en desarrollo">
+                <a class="la-nav-link @(currentController == "Competencia" && currentAction is ("Reportes" or "Imprimir" or "ImprimirSanciones") ? "active" : "")" asp-controller="Competencia" asp-action="Reportes">
                     <span class="la-nav-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                     </span>
-                    <span class="la-nav-label">Reportes y Posiciones</span>
-                    <span class="la-nav-tag">Pronto</span>
-                </div>
+                    <span class="la-nav-label">Reportes</span>
+                </a>
             }
         }
         @if (IsAdmin() && state?.Activo == true)

@@ -5,6 +5,7 @@ using LigaArmenia.Web.Extensions;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 // Composición de capas
 builder.Services.AddApplication();

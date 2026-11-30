@@ -1,0 +1,31 @@
+@model LigaArmenia.Web.ViewModels.Competencia.ReportePartidosViewModel
+@if (Model.Partidos.Count == 0)
+{
+    <p class="mb-0">No hay registros para esta categoría y etapa.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table la-table">
+            <thead><tr>
+                <th>Fecha</th><th>Hora</th><th>Local</th><th>Visitante</th><th>Fase</th>
+                @if (Model.Resultados) { <th>Marcador oficial</th> }
+            </tr></thead>
+            <tbody>
+                @foreach (var partido in Model.Partidos)
+                {
+                    <tr>
+                        <td>@(partido.Fecha?.ToString("dd/MM/yyyy") ?? "—")</td>
+                        <td>@(partido.Turno?.Nombre ?? "—")</td>
+                        <td>@partido.Local</td><td>@partido.Visitante</td>
+                        <td>@partido.Fase.Replace('_', ' ') @(partido.Grupo is { } grupo ? $"· {grupo}" : null)</td>
+                        @if (Model.Resultados)
+                        {
+                            <td>@partido.GolesLocal – @partido.GolesVisitante</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

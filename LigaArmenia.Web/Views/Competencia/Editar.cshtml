@@ -1,0 +1,90 @@
+@model LigaArmenia.Web.ViewModels.Competencia.EditarPartidoViewModel
+@{
+    ViewData["Title"] = "Detalle de partido";
+}
+<a asp-action="Index" asp-route-categoriaId="@Model.Partido.CategoriaId" asp-route-etapa="@Model.Partido.Etapa">Volver a partidos y horarios</a>
+<div class="la-page-header mt-3">
+    <div>
+        <h1 class="la-page-title">@Model.Partido.Local – @Model.Partido.Visitante</h1>
+        <p class="la-page-description">@Model.Partido.Estado.Replace('_', ' ') · @(Model.Partido.Fecha?.ToString("dd/MM/yyyy") ?? "Fecha por confirmar") · @(Model.Partido.Turno?.Nombre ?? "Horario por confirmar")</p>
+    </div>
+</div>
+
+@if (Model.PuedeGestionar)
+{
+    <form asp-action="Editar" asp-route-id="@Model.Partido.Id" method="post" class="la-card mb-4">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="Fecha" class="la-form-label">Fecha</label>
+                <input asp-for="Fecha" asp-format="{0:yyyy-MM-dd}" type="date" class="la-form-control" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="HorarioId" class="la-form-label">Horario</label>
+                <select asp-for="HorarioId" class="la-form-select" required>
+                    <option value="">Selecciona un turno</option>
+                    @foreach (var turno in Model.Turnos)
+                    {
+                        <option value="@turno.Id">@turno.Nombre</option>
+                    }
+                </select>
+            </div>
+            @if (Model.Partido.EquiposEditables)
+            {
+                <div class="col-md-6">
+                    <label asp-for="LocalId" class="la-form-label">Local</label>
+                    <select asp-for="LocalId" class="la-form-select" required>
+                        @foreach (var equipo in Model.Equipos)
+                        {
+                            <option value="@equipo.Id">@equipo.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="VisitanteId" class="la-form-label">Visitante</label>
+                    <select asp-for="VisitanteId" class="la-form-select" required>
+                        @foreach (var equipo in Model.Equipos)
+                        {
+                            <option value="@equipo.Id">@equipo.Nombre</option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                <input type="hidden" asp-for="LocalId" />
+                <input type="hidden" asp-for="VisitanteId" />
+            }
+            <div class="col-12">
+                <label asp-for="Motivo" class="la-form-label">Motivo del cambio</label>
+                <textarea asp-for="Motivo" class="la-form-control" rows="2" maxlength="200" required></textarea>
+            </div>
+        </div>
+        <button type="submit" class="la-btn la-btn-primary">Guardar cambios</button>
+    </form>
+}
+<section class="la-card">
+    <h2 class="h5">Historial de programación</h2>
+    @if (Model.Historial.Count == 0)
+    {
+        <p class="mb-0">No hay cambios registrados.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table la-table">
+                <thead><tr><th>Antes</th><th>Después</th><th>Motivo</th><th>Registrado por</th></tr></thead>
+                <tbody>
+                    @foreach (var cambio in Model.Historial)
+                    {
+                        <tr>
+                            <td>@(cambio.FechaAnterior?.ToString("dd/MM/yyyy") ?? "—") @cambio.HoraAnterior?.ToString("HH:mm")</td>
+                            <td>@(cambio.FechaNueva?.ToString("dd/MM/yyyy") ?? "—") @cambio.HoraNueva?.ToString("HH:mm")</td>
+                            <td>@cambio.Motivo</td><td>@(cambio.Usuario ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,48 @@
+@model LigaArmenia.Web.ViewModels.Competencia.PosicionesViewModel
+@{
+    ViewData["Title"] = "Posiciones y resultados";
+    if (Model.Publico)
+    {
+        Layout = "_CompetenciaPublica";
+    }
+    var programados = Model.Partidos.Where(p => p.Estado == VocaliaMovilReglas.PartidoProgramado).ToList();
+    var resultados = Model.Partidos.Where(p => p.Estado == VocaliaMovilReglas.PartidoAprobado).ToList();
+}
+<div class="la-page-header">
+    <h1 class="la-page-title">Posiciones y resultados</h1>
+</div>
+<partial name="_Filtro" model="Model.Filtro" />
+
+<section class="la-card mb-4">
+    <h2 class="h5">Tabla de posiciones</h2>
+    @if (Model.Posiciones.Count == 0)
+    {
+        <p class="mb-0">Todavía no hay resultados aprobados para esta etapa.</p>
+    }
+    @foreach (var grupo in Model.Posiciones.GroupBy(p => (p.Fase, p.Grupo)))
+    {
+        <h3 class="h6 mt-3">@grupo.Key.Fase.Replace('_', ' ') @(grupo.Key.Grupo is { } nombre ? $"· Grupo {nombre}" : null)</h3>
+        <div class="table-responsive">
+            <table class="table la-table">
+                <thead><tr><th>Pos.</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead>
+                <tbody>
+                    @{ var posicion = 0; }
+                    @foreach (var p in grupo)
+                    {
+                        posicion++;
+                        <tr><td>@posicion</td><th scope="row">@p.Equipo</th><td>@p.Pj</td><td>@p.Pg</td><td>@p.Pe</td><td>@p.Pp</td><td>@p.Gf</td><td>@p.Gc</td><td>@p.Dg</td><td><strong>@p.Pts</strong></td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="la-card mb-4">
+    <h2 class="h5">Resultados oficiales</h2>
+    <partial name="_PartidosImprimibles" model='new LigaArmenia.Web.ViewModels.Competencia.ReportePartidosViewModel("Resultados oficiales", Model.Filtro, resultados, true)' />
+</section>
+<section class="la-card mb-4">
+    <h2 class="h5">Programación</h2>
+    <partial name="_PartidosImprimibles" model='new LigaArmenia.Web.ViewModels.Competencia.ReportePartidosViewModel("Programación", Model.Filtro, programados, false)' />
+</section>

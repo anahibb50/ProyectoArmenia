@@ -1,0 +1,32 @@
+@model IReadOnlyList<LigaArmenia.Application.DTOs.Competencia.SancionImprimible>
+@{
+    Layout = "_CompetenciaPublica";
+    ViewData["Title"] = "Reporte de sanciones";
+}
+<div class="competencia-herramientas mb-3">
+    <a asp-action="Reportes">Volver a reportes</a>
+    <button type="button" class="la-btn la-btn-secondary" onclick="window.print()">Imprimir</button>
+</div>
+<h1 class="la-page-title">Reporte de sanciones</h1>
+<p>@(ViewData["Estado"] ?? "Todos los estados")</p>
+@if (Model.Count == 0)
+{
+    <p>No hay sanciones para el estado seleccionado.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table la-table">
+            <thead><tr><th>Jugador</th><th>Estado</th><th>Motivo</th><th>Artículo</th><th>Impuestos</th><th>Cumplidos</th><th>Pendientes</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <th scope="row">@s.Jugador</th><td>@s.Estado</td><td>@s.Motivo</td><td>@(s.Articulo ?? "—")</td>
+                        <td>@s.Impuestos</td><td>@s.Cumplidos</td><td>@Math.Max(0, s.Impuestos - s.Cumplidos)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

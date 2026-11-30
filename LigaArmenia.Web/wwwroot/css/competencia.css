@@ -1,0 +1,54 @@
+.competencia-herramientas {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+}
+
+@media print {
+    .competencia-herramientas {
+        display: none !important;
+    }
+
+    html, body {
+        --bs-body-bg: white;
+        --bs-body-color: black;
+        --bs-table-bg: white;
+        background: white !important;
+        color: black !important;
+    }
+
+    .container {
+        max-width: none;
+        width: 100%;
+    }
+
+    .table-responsive {
+        overflow: visible;
+    }
+
+    .la-page-title,
+    .la-table thead th,
+    .la-table tbody :is(th, td) {
+        background: white !important;
+        border-color: #aaa;
+        color: black !important;
+        padding: 0.35rem 0.5rem;
+        white-space: normal;
+    }
+
+    .la-page-title {
+        padding: 0;
+    }
+
+    th, td {
+        overflow-wrap: anywhere;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+}
