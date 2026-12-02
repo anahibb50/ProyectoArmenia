@@ -159,13 +159,18 @@ public sealed class CompetenciaController(ICompetenciaRepository competencia, IC
         var posiciones = filtro.Categoria is { } categoria && filtro.Etapa is { } fase
             ? await competencia.PosicionesAsync(categoria.Id, fase.Numero, ct)
             : [];
-        return new PosicionesViewModel(filtro, posiciones, await PartidosAsync(filtro, true, ct), publico);
+        var goleadores = filtro.Categoria is { } campeonato
+            ? await competencia.GoleadoresAsync(campeonato.Id, ct)
+            : [];
+        return new PosicionesViewModel(filtro, posiciones, goleadores, await PartidosAsync(filtro, true, ct), publico);
     }
 
     private async Task<FiltroCompetencia> FiltroAsync(short? categoriaId, short? etapa, CancellationToken ct)
     {
         var categorias = await competencia.CategoriasAsync(ct);
-        var categoria = categorias.FirstOrDefault(c => c.Id == categoriaId) ?? categorias.FirstOrDefault();
+        var categoria = categorias.FirstOrDefault(c => c.Id == categoriaId)
+            ?? categorias.FirstOrDefault(c => c.Serie == 'A')
+            ?? categorias.FirstOrDefault();
         if (categoria is null)
             return new FiltroCompetencia(categorias, null, null);
 

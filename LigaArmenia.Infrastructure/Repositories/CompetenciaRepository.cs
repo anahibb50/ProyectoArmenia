@@ -76,6 +76,30 @@ public sealed class CompetenciaRepository(LigaArmeniaDbContext db) : ICompetenci
                 p.Pj ?? 0, p.Pg ?? 0, p.Pe ?? 0, p.Pp ?? 0, p.Gf ?? 0, p.Gc ?? 0, p.Dg ?? 0, p.Pts ?? 0))
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<GoleadorCompetencia>> GoleadoresAsync(short categoriaId, CancellationToken ct)
+    {
+        var goles = await db.EventosPartidos.AsNoTracking()
+            .Where(e => e.Valido
+                && e.Tipo == VocaliaMovilReglas.EventoGol
+                && e.JugadorEquipoId != null
+                && e.Vocalia.Partido.CategoriaId == categoriaId
+                && e.Vocalia.Partido.Estado == VocaliaMovilReglas.PartidoAprobado)
+            .Select(e => new
+            {
+                Equipo = e.Equipo.Nombre,
+                Jugador = e.JugadoresEquipo!.Jugador.Nombres
+            })
+            .ToListAsync(ct);
+
+        return goles
+            .GroupBy(g => (g.Equipo, g.Jugador))
+            .Select(g => new GoleadorCompetencia(g.Key.Equipo, g.Key.Jugador, g.Count()))
+            .OrderBy(g => g.Equipo, StringComparer.OrdinalIgnoreCase)
+            .ThenByDescending(g => g.Goles)
+            .ThenBy(g => g.Jugador, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<SancionImprimible>> SancionesAsync(string? estado, CancellationToken ct) =>
         await db.SancionesJugadors.AsNoTracking().Where(s => estado == null || s.Estado == estado)
             .OrderByDescending(s => s.CreadoEn).ThenByDescending(s => s.Id)

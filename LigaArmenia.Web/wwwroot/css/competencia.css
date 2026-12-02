@@ -1,3 +1,17 @@
+.goleador-destacado {
+    border-color: var(--la-accent-primary);
+}
+
+.goleador-nombre {
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.goleador-goles {
+    color: var(--la-accent-primary);
+    font-weight: 700;
+}
+
 .competencia-herramientas {
     align-items: center;
     display: flex;

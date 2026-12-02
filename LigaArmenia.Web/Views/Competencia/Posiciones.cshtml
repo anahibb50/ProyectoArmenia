@@ -1,17 +1,50 @@
 @model LigaArmenia.Web.ViewModels.Competencia.PosicionesViewModel
 @{
-    ViewData["Title"] = "Posiciones y resultados";
+    ViewData["Title"] = "Posiciones y goleadores";
     if (Model.Publico)
     {
         Layout = "_CompetenciaPublica";
     }
     var programados = Model.Partidos.Where(p => p.Estado == VocaliaMovilReglas.PartidoProgramado).ToList();
     var resultados = Model.Partidos.Where(p => p.Estado == VocaliaMovilReglas.PartidoAprobado).ToList();
+    var maximo = Model.Goleadores.Count == 0 ? 0 : Model.Goleadores.Max(x => x.Goles);
+    var lideres = Model.Goleadores.Where(g => g.Goles == maximo)
+        .OrderBy(g => g.Jugador, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+    var campeonato = Model.Filtro.Categoria is { } categoria
+        ? $"{categoria.Temporada} · {categoria.Nombre}"
+        : "este campeonato";
 }
 <div class="la-page-header">
-    <h1 class="la-page-title">Posiciones y resultados</h1>
+    <div>
+        <span class="la-page-eyebrow">Liga Barrial La Armenia</span>
+        <h1 class="la-page-title">Tabla y goleadores</h1>
+        <p class="la-page-description">Posiciones de la etapa y goleadores del campeonato que elijas en el filtro.</p>
+    </div>
 </div>
 <partial name="_Filtro" model="Model.Filtro" />
+
+<section class="la-card goleador-destacado mb-4">
+    <h2 class="h5">Mayor goleador del campeonato</h2>
+    <p class="mb-3" style="color: var(--la-text-secondary);">@campeonato</p>
+    @if (lideres.Count == 0)
+    {
+        <p class="mb-0">Todavía no hay goles oficiales en este campeonato.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap gap-3">
+            @foreach (var lider in lideres)
+            {
+                <div>
+                    <div class="goleador-nombre">@lider.Jugador</div>
+                    <div>@lider.Equipo</div>
+                    <div class="goleador-goles">@lider.Goles @(lider.Goles == 1 ? "gol" : "goles")</div>
+                </div>
+            }
+        </div>
+    }
+</section>
 
 <section class="la-card mb-4">
     <h2 class="h5">Tabla de posiciones</h2>
@@ -35,6 +68,33 @@
                 </tbody>
             </table>
         </div>
+    }
+</section>
+
+<section class="la-card mb-4">
+    <h2 class="h5">Goleadores por equipo</h2>
+    <p class="mb-3" style="color: var(--la-text-secondary);">@campeonato</p>
+    @if (Model.Goleadores.Count == 0)
+    {
+        <p class="mb-0">Todavía no hay goles oficiales en este campeonato.</p>
+    }
+    else
+    {
+        @foreach (var equipo in Model.Goleadores.GroupBy(g => g.Equipo))
+        {
+            <h3 class="h6 mt-3">@equipo.Key</h3>
+            <div class="table-responsive">
+                <table class="table la-table">
+                    <thead><tr><th>Jugador</th><th class="text-end">Goles</th></tr></thead>
+                    <tbody>
+                        @foreach (var goleador in equipo)
+                        {
+                            <tr><td>@goleador.Jugador</td><td class="text-end"><strong>@goleador.Goles</strong></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     }
 </section>
 

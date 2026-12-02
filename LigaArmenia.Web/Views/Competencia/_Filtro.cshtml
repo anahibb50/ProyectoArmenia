@@ -1,17 +1,68 @@
 @model LigaArmenia.Web.ViewModels.Competencia.FiltroCompetencia
 @{
     var accion = ViewContext.RouteData.Values["action"]?.ToString();
+    var categorias = Model.Categorias.GroupBy(c => c.Id).Select(g => g.First()).ToList();
+    int Orden(string nombre) => nombre switch
+    {
+        "Sénior A" => 0,
+        "Sénior B" => 1,
+        "Infantil" => 2,
+        "Femenino" => 3,
+        _ => 9
+    };
 }
 @if (Model.Categoria is { } categoria)
 {
+    var temporadas = categorias.Select(c => c.Temporada).Distinct().OrderBy(t => t).ToList();
+    var deLaTemporada = categorias
+        .Where(c => c.Temporada == categoria.Temporada)
+        .OrderBy(c => Orden(c.Nombre))
+        .ThenBy(c => c.Nombre)
+        .ToList();
     <div class="d-flex flex-wrap gap-3 mb-4">
         <form method="get" asp-action="@accion" class="d-flex flex-wrap gap-2 align-items-end">
+            @if (Model.Etapa is { } etapaTemporada)
+            {
+                <input type="hidden" name="etapa" value="@etapaTemporada.Numero" />
+            }
             <div>
-                <label for="categoriaId" class="la-form-label">Temporada y categoría</label>
-                <select id="categoriaId" name="categoriaId" class="la-form-select">
-                    @foreach (var opcion in Model.Categorias)
+                <label class="la-form-label" for="temporada">Temporada</label>
+                <select id="temporada" name="categoriaId" class="la-form-select" onchange="this.form.submit()">
+                    @foreach (var temporada in temporadas)
                     {
-                        <option value="@opcion.Id" selected="@(opcion.Id == categoria.Id)">@opcion.Temporada · @opcion.Nombre</option>
+                        var equivalente = categorias.FirstOrDefault(c => c.Temporada == temporada && c.Nombre == categoria.Nombre)
+                            ?? categorias.First(c => c.Temporada == temporada);
+                        if (temporada == categoria.Temporada)
+                        {
+                            <option value="@equivalente.Id" selected>@temporada</option>
+                        }
+                        else
+                        {
+                            <option value="@equivalente.Id">@temporada</option>
+                        }
+                    }
+                </select>
+            </div>
+            <button type="submit" class="la-btn la-btn-secondary">Ver temporada</button>
+        </form>
+        <form method="get" asp-action="@accion" class="d-flex flex-wrap gap-2 align-items-end">
+            @if (Model.Etapa is { } etapaCategoria)
+            {
+                <input type="hidden" name="etapa" value="@etapaCategoria.Numero" />
+            }
+            <div>
+                <label class="la-form-label" for="categoriaId">Categoría</label>
+                <select id="categoriaId" name="categoriaId" class="la-form-select" onchange="this.form.submit()">
+                    @foreach (var opcion in deLaTemporada)
+                    {
+                        if (opcion.Id == categoria.Id)
+                        {
+                            <option value="@opcion.Id" selected>@opcion.Nombre</option>
+                        }
+                        else
+                        {
+                            <option value="@opcion.Id">@opcion.Nombre</option>
+                        }
                     }
                 </select>
             </div>
@@ -20,11 +71,18 @@
         <form method="get" asp-action="@accion" class="d-flex flex-wrap gap-2 align-items-end">
             <input type="hidden" name="categoriaId" value="@categoria.Id" />
             <div>
-                <label for="etapa" class="la-form-label">Etapa</label>
-                <select id="etapa" name="etapa" class="la-form-select">
+                <label class="la-form-label" for="etapa">Etapa</label>
+                <select id="etapa" name="etapa" class="la-form-select" onchange="this.form.submit()">
                     @foreach (var fase in categoria.Etapas)
                     {
-                        <option value="@fase.Numero" selected="@(fase.Numero == Model.Etapa?.Numero)">@fase.Nombre</option>
+                        if (fase.Numero == Model.Etapa?.Numero)
+                        {
+                            <option value="@fase.Numero" selected>@fase.Nombre</option>
+                        }
+                        else
+                        {
+                            <option value="@fase.Numero">@fase.Nombre</option>
+                        }
                     }
                 </select>
             </div>

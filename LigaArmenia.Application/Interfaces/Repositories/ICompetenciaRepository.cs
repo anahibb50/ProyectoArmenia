@@ -12,6 +12,7 @@ public interface ICompetenciaRepository
     Task<PartidoCompetencia?> PartidoAsync(long id, CancellationToken ct);
     Task<IReadOnlyList<CambioCompetencia>> HistorialAsync(long id, CancellationToken ct);
     Task<IReadOnlyList<PosicionCompetencia>> PosicionesAsync(short categoriaId, short etapa, CancellationToken ct);
+    Task<IReadOnlyList<GoleadorCompetencia>> GoleadoresAsync(short categoriaId, CancellationToken ct);
     Task<IReadOnlyList<SancionImprimible>> SancionesAsync(string? estado, CancellationToken ct);
     Task<VocaliaImprimible?> VocaliaAsync(long partidoId, CancellationToken ct);
     Task<OperationResult> GenerarAsync(GenerarCalendario solicitud, long usuarioId, CancellationToken ct);

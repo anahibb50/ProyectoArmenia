@@ -16,6 +16,8 @@ public sealed record PartidoCompetencia(long Id, short CategoriaId, short Etapa,
 public sealed record PosicionCompetencia(string Equipo, string Fase, string? Grupo, long Pj,
     long Pg, long Pe, long Pp, long Gf, long Gc, long Dg, long Pts);
 
+public sealed record GoleadorCompetencia(string Equipo, string Jugador, int Goles);
+
 public sealed record GenerarCalendario(short CategoriaId, short Etapa, DateOnly PrimerSabado,
     IReadOnlyList<long> Equipos, string? Grupo, string? Fase);
 

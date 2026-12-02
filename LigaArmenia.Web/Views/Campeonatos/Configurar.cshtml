@@ -31,28 +31,47 @@
 
         <h2 class="la-card-title mb-3">Etapas</h2>
         <p style="color: var(--la-text-secondary); font-size: 0.9rem;">
-            Completa la etapa 1. La 2 y la 3 quedan vacías si esta división no las usa.
+            Esta división puede jugar una sola etapa. Si necesita otra, agrégala. El máximo es 3.
         </p>
 
         @for (var i = 0; i < Model.Etapas.Count; i++)
         {
-            <div class="row g-3 mb-3">
+            var visible = i == 0 || !string.IsNullOrWhiteSpace(Model.Etapas[i].Nombre);
+            <div class="etapa-fila mb-3 @(visible ? "" : "d-none")" data-etapa="@Model.Etapas[i].Numero">
                 <input type="hidden" asp-for="Etapas[i].Numero" />
-                <div class="col-md-5">
-                    <label class="la-form-label" asp-for="Etapas[i].Nombre">Etapa @Model.Etapas[i].Numero</label>
-                    <input asp-for="Etapas[i].Nombre" class="la-form-control" maxlength="40" placeholder="Nombre de la etapa" />
-                    <span asp-validation-for="Etapas[i].Nombre" class="la-validation-error"></span>
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <span class="la-form-label mb-0">Etapa @Model.Etapas[i].Numero</span>
+                    @if (Model.Etapas[i].Numero > 1)
+                    {
+                        <button type="button" class="la-btn la-btn-ghost la-btn-sm" data-quitar-etapa>Quitar etapa</button>
+                    }
                 </div>
-                <div class="col-md-7">
-                    <label class="la-form-label" asp-for="Etapas[i].Formato">Formato</label>
-                    <select asp-for="Etapas[i].Formato" class="la-form-select">
-                        <option value="TODOS_CONTRA_TODOS">Todos contra todos</option>
-                        <option value="CUADRANGULARES">Cuadrangulares</option>
-                        <option value="ELIMINACION">Eliminación</option>
-                    </select>
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="la-form-label" asp-for="Etapas[i].Nombre">Nombre</label>
+                        @if (i == 0)
+                        {
+                            <input asp-for="Etapas[i].Nombre" class="la-form-control" maxlength="40" placeholder="Nombre de la etapa" required />
+                        }
+                        else
+                        {
+                            <input asp-for="Etapas[i].Nombre" class="la-form-control" maxlength="40" placeholder="Nombre de la etapa" />
+                        }
+                        <span asp-validation-for="Etapas[i].Nombre" class="la-validation-error"></span>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="la-form-label" asp-for="Etapas[i].Formato">Formato</label>
+                        <select asp-for="Etapas[i].Formato" class="la-form-select">
+                            <option value="TODOS_CONTRA_TODOS">Todos contra todos</option>
+                            <option value="CUADRANGULARES">Cuadrangulares</option>
+                            <option value="ELIMINACION">Eliminación</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         }
+
+        <button type="button" id="agregarEtapa" class="la-btn la-btn-secondary la-btn-sm mb-4">Agregar etapa</button>
 
         <div class="d-flex gap-2">
             <button type="submit" class="la-btn la-btn-primary">Guardar división</button>
@@ -60,3 +79,43 @@
         </div>
     </form>
 </div>
+
+@section Scripts {
+    <script>
+        const filas = [...document.querySelectorAll("[data-etapa]")];
+        const agregar = document.getElementById("agregarEtapa");
+
+        function visibles() {
+            return filas.filter((fila) => !fila.classList.contains("d-none"));
+        }
+
+        function actualizar() {
+            const mostradas = visibles();
+            agregar.hidden = mostradas.length >= filas.length;
+            filas.forEach((fila) => {
+                const quitar = fila.querySelector("[data-quitar-etapa]");
+                if (!quitar) return;
+                quitar.hidden = mostradas.length < 2 || fila !== mostradas[mostradas.length - 1];
+            });
+        }
+
+        agregar.addEventListener("click", () => {
+            const siguiente = filas.find((fila) => fila.classList.contains("d-none"));
+            if (!siguiente) return;
+            siguiente.classList.remove("d-none");
+            siguiente.querySelector("input[name$='.Nombre']")?.focus();
+            actualizar();
+        });
+
+        filas.forEach((fila) => {
+            fila.querySelector("[data-quitar-etapa]")?.addEventListener("click", () => {
+                const nombre = fila.querySelector("input[name$='.Nombre']");
+                if (nombre) nombre.value = "";
+                fila.classList.add("d-none");
+                actualizar();
+            });
+        });
+
+        actualizar();
+    </script>
+}

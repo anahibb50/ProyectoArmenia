@@ -10,7 +10,7 @@ public sealed record CalendarioViewModel(FiltroCompetencia Filtro, IReadOnlyList
     IReadOnlyList<EquipoCompetencia> Equipos, bool PuedeGestionar);
 
 public sealed record PosicionesViewModel(FiltroCompetencia Filtro, IReadOnlyList<PosicionCompetencia> Posiciones,
-    IReadOnlyList<PartidoCompetencia> Partidos, bool Publico);
+    IReadOnlyList<GoleadorCompetencia> Goleadores, IReadOnlyList<PartidoCompetencia> Partidos, bool Publico);
 
 public sealed record ReportesViewModel(FiltroCompetencia Filtro, bool PuedeVerSanciones, bool PuedeVerVocalias,
     IReadOnlyList<PartidoCompetencia> Partidos);
