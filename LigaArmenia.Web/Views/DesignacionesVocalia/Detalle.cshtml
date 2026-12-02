@@ -1,0 +1,99 @@
+@model LigaArmenia.Application.DTOs.Designaciones.DesignacionDetalleDto
+@using LigaArmenia.Application.DTOs.Designaciones
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@{
+    ViewData["Title"] = "Detalle de designación";
+    var canManage = (await AuthorizationService.AuthorizeAsync(User, null, SystemPermissions.PartidosGestionar)).Succeeded;
+    var estado = Model.VocalId is null
+        ? EstadosDesignacionFiltro.SinDesignar
+        : Model.Historial.Count > 0
+            ? EstadosDesignacionFiltro.Sustituido
+            : EstadosDesignacionFiltro.Designado;
+}
+
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Designación de vocales</span>
+        <h1 class="la-page-title">@Model.EquipoLocalNombre vs @Model.EquipoVisitanteNombre</h1>
+        <p class="la-page-description">
+            @(Model.Fecha?.ToString("dd/MM/yyyy") ?? "Sin fecha") · @Model.HoraInicio · @Model.CategoriaNombre
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Index" class="la-btn la-btn-secondary">Volver</a>
+        @if (canManage && Model.PuedeModificarse)
+        {
+            if (Model.VocalId is null)
+            {
+                <a asp-action="Designar" asp-route-partidoId="@Model.PartidoId" class="la-btn la-btn-primary">Designar vocal</a>
+            }
+            else
+            {
+                <a asp-action="Sustituir" asp-route-partidoId="@Model.PartidoId" class="la-btn la-btn-primary">Sustituir vocal</a>
+            }
+        }
+    </div>
+</div>
+
+<div class="la-card mb-4">
+    <h2 class="la-card-title mb-3">Designación vigente</h2>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <strong>Estado:</strong>
+            <span class="la-badge @(estado switch {
+                EstadosDesignacionFiltro.SinDesignar => "la-badge-warning",
+                EstadosDesignacionFiltro.Designado => "la-badge-success",
+                _ => "la-badge-neutral"
+            })">@EstadosDesignacionFiltro.Etiqueta(estado)</span>
+        </div>
+        <div class="col-md-4"><strong>Equipo responsable:</strong> @(Model.EquipoResponsableNombre ?? "Sin asignar")</div>
+        <div class="col-md-4"><strong>Vocal designado:</strong> @(Model.VocalNombre ?? "Sin designar")</div>
+        <div class="col-md-4"><strong>Designado el:</strong> @(Model.DesignadoEn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</div>
+        <div class="col-md-8"><strong>Observaciones:</strong> @(string.IsNullOrWhiteSpace(Model.Observaciones) ? "—" : Model.Observaciones)</div>
+        @if (!Model.PuedeModificarse && !string.IsNullOrWhiteSpace(Model.MotivoBloqueo))
+        {
+            <div class="col-12 text-warning">@Model.MotivoBloqueo</div>
+        }
+    </div>
+</div>
+
+<div class="la-card">
+    <h2 class="la-card-title mb-3">Historial de sustituciones</h2>
+    @if (Model.Historial.Count == 0)
+    {
+        <p class="mb-0 text-muted">Aún no se han registrado sustituciones para este partido.</p>
+    }
+    else
+    {
+        <div class="la-table-wrap">
+            <table class="la-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Vocal anterior</th>
+                        <th>Vocal nuevo</th>
+                        <th>Equipo anterior</th>
+                        <th>Equipo nuevo</th>
+                        <th>Motivo</th>
+                        <th>Registrado por</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var h in Model.Historial)
+                {
+                    <tr>
+                        <td>@h.RegistradoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(h.VocalAnterior ?? "—")</td>
+                        <td>@(h.VocalNuevo ?? "—")</td>
+                        <td>@(h.EquipoAnterior ?? "—")</td>
+                        <td>@(h.EquipoNuevo ?? "—")</td>
+                        <td>@h.Motivo</td>
+                        <td>@(h.CambiadoPor ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

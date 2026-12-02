@@ -108,6 +108,41 @@ public sealed class VocalRepository : IVocalRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<UsuarioElegibleVocalDto>> GetUsuariosElegiblesParaPerfilAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var vocalRole = SystemRoles.Vocal.ToUpperInvariant();
+
+        return await _dbContext.Usuarios
+            .AsNoTracking()
+            .Where(u =>
+                u.Activo &&
+                u.VocaleUsuario == null &&
+                u.UsuariosRoleUsuarios.Any(ur => ur.Rol.Nombre.ToUpper() == vocalRole))
+            .OrderBy(u => u.Nombres)
+            .Select(u => new UsuarioElegibleVocalDto
+            {
+                UsuarioId = u.Id,
+                Nombres = u.Nombres,
+                Correo = u.Correo
+            })
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<Usuario?> GetUsuarioConRolVocalAsync(long usuarioId, CancellationToken cancellationToken = default)
+    {
+        var vocalRole = SystemRoles.Vocal.ToUpperInvariant();
+        return _dbContext.Usuarios
+            .Include(u => u.UsuariosRoleUsuarios)
+                .ThenInclude(ur => ur.Rol)
+            .Include(u => u.VocaleUsuario)
+            .FirstOrDefaultAsync(u =>
+                u.Id == usuarioId &&
+                u.Activo &&
+                u.UsuariosRoleUsuarios.Any(ur => ur.Rol.Nombre.ToUpper() == vocalRole),
+                cancellationToken);
+    }
+
     public Task<int> CountPendingAssignedMatchesAsync(long vocalId, CancellationToken cancellationToken = default)
     {
         return _dbContext.DesignacionesVocalia

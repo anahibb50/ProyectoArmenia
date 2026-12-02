@@ -1,0 +1,63 @@
+@model LigaArmenia.Web.ViewModels.Vocales.VocalCreateViewModel
+@{
+    ViewData["Title"] = "Registrar perfil de vocal";
+}
+
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Seguridad · Vocales</span>
+        <h1 class="la-page-title">Registrar perfil de vocal</h1>
+        <p class="la-page-description">
+            Vincula un usuario existente con rol VOCAL a un perfil operativo para designaciones.
+            Si aún no existe el usuario, créalo desde Usuarios con el rol VOCAL.
+        </p>
+    </div>
+    <a asp-action="Index" class="la-btn la-btn-secondary">Volver</a>
+</div>
+
+<div class="la-card">
+    @if (Model.UsuariosElegibles.Count == 0)
+    {
+        <p class="mb-3">
+            No hay usuarios elegibles. Todos los usuarios con rol VOCAL ya tienen perfil,
+            o no existe ninguno activo.
+        </p>
+        <a asp-controller="Usuarios" asp-action="Create" asp-route-preselectVocal="true" class="la-btn la-btn-primary">
+            Crear usuario vocal
+        </a>
+    }
+    else
+    {
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="UsuarioId" class="la-form-label"></label>
+                <select asp-for="UsuarioId" class="la-form-select">
+                    <option value="">Seleccione un usuario…</option>
+                    @foreach (var u in Model.UsuariosElegibles)
+                    {
+                        <option value="@u.UsuarioId">@u.Nombres — @u.Correo</option>
+                    }
+                </select>
+                <span asp-validation-for="UsuarioId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Telefono" class="la-form-label"></label>
+                <input asp-for="Telefono" class="la-form-control" />
+                <span asp-validation-for="Telefono" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="la-btn la-btn-primary">Crear perfil de vocal</button>
+                <a asp-action="Index" class="la-btn la-btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

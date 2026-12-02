@@ -21,13 +21,20 @@
             Administra los perfiles operativos de los vocales registrados, su disponibilidad para designaciones y sus datos de contacto.
         </p>
     </div>
-    @if (canCreateUser)
-    {
-        <a asp-controller="Usuarios" asp-action="Create" asp-route-preselectVocal="true" class="la-btn la-btn-primary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Registrar vocal</span>
-        </a>
-    }
+    <div class="d-flex gap-2 flex-wrap">
+        @if (canEdit)
+        {
+            <a asp-action="Create" class="la-btn la-btn-primary">
+                <span>Vincular usuario existente</span>
+            </a>
+        }
+        @if (canCreateUser)
+        {
+            <a asp-controller="Usuarios" asp-action="Create" asp-route-preselectVocal="true" class="la-btn la-btn-secondary">
+                <span>Crear usuario vocal</span>
+            </a>
+        }
+    </div>
 </div>
 
 <div class="row g-3 mb-4">

@@ -128,6 +128,37 @@ public sealed class VocalesController : Controller
         return RedirectToAction(nameof(Index), new { busqueda, activo, page });
     }
 
+    [HttpGet]
+    [Authorize(Policy = SystemPermissions.VocalesEditar)]
+    public async Task<IActionResult> Create(CancellationToken cancellationToken = default)
+    {
+        var usuarios = await _vocalService.GetUsuariosElegiblesParaPerfilAsync(cancellationToken);
+        return View(new VocalCreateViewModel { UsuariosElegibles = usuarios });
+    }
+
+    [HttpPost]
+    [Authorize(Policy = SystemPermissions.VocalesEditar)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(VocalCreateViewModel model, CancellationToken cancellationToken = default)
+    {
+        var usuarios = await _vocalService.GetUsuariosElegiblesParaPerfilAsync(cancellationToken);
+        model.UsuariosElegibles = usuarios;
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await _vocalService.CreateFromUsuarioAsync(model.UsuarioId, model.Telefono, cancellationToken);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error);
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = result.Message;
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpPost]
     [Authorize(Policy = SystemPermissions.VocalesDesactivar)]
     [ValidateAntiForgeryToken]

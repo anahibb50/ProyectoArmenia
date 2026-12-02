@@ -14,6 +14,8 @@ public interface IVocalRepository
         int pageSize,
         CancellationToken cancellationToken = default);
     Task<IReadOnlyList<VocalDisponibleDto>> GetAvailableForDesignationAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UsuarioElegibleVocalDto>> GetUsuariosElegiblesParaPerfilAsync(CancellationToken cancellationToken = default);
+    Task<Usuario?> GetUsuarioConRolVocalAsync(long usuarioId, CancellationToken cancellationToken = default);
     Task<int> CountPendingAssignedMatchesAsync(long vocalId, CancellationToken cancellationToken = default);
     Task AddAsync(Vocale vocal, CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

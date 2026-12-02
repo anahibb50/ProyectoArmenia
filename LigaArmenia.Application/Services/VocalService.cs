@@ -5,6 +5,7 @@ using LigaArmenia.Application.Interfaces.Repositories;
 using LigaArmenia.Application.Interfaces.Security;
 using LigaArmenia.Application.Interfaces.Services;
 using LigaArmenia.Domain.Constants;
+using LigaArmenia.Domain.Entities;
 
 namespace LigaArmenia.Application.Services;
 
@@ -195,6 +196,53 @@ public sealed class VocalService : IVocalService
     public Task<IReadOnlyList<VocalDisponibleDto>> GetAvailableForDesignationAsync(CancellationToken cancellationToken = default)
     {
         return _vocalRepository.GetAvailableForDesignationAsync(cancellationToken);
+    }
+
+    public Task<IReadOnlyList<UsuarioElegibleVocalDto>> GetUsuariosElegiblesParaPerfilAsync(
+        CancellationToken cancellationToken = default)
+        => _vocalRepository.GetUsuariosElegiblesParaPerfilAsync(cancellationToken);
+
+    public async Task<OperationResult> CreateFromUsuarioAsync(
+        long usuarioId,
+        string? telefono,
+        CancellationToken cancellationToken = default)
+    {
+        var phone = NormalizePhone(telefono);
+        if (phone is not null && phone.Length > 35)
+            return OperationResult.Fail("El teléfono no puede superar los 35 caracteres.");
+
+        return await _transactionRunner.ExecuteAsync(async ct =>
+        {
+            var existing = await _vocalRepository.GetByUsuarioIdAsync(usuarioId, ct);
+            if (existing is not null)
+                return OperationResult.Fail("Este usuario ya tiene un perfil de vocal registrado.");
+
+            var usuario = await _vocalRepository.GetUsuarioConRolVocalAsync(usuarioId, ct);
+            if (usuario is null)
+            {
+                return OperationResult.Fail(
+                    "El usuario no existe, está inactivo o no tiene el rol VOCAL asignado.");
+            }
+
+            var now = DateTime.UtcNow;
+            var actorId = _currentUser.UserId;
+            await _vocalRepository.AddAsync(new Vocale
+            {
+                UsuarioId = usuario.Id,
+                Nombres = usuario.Nombres,
+                Telefono = phone,
+                Activo = true,
+                CreadoEn = now,
+                ActualizadoEn = now,
+                CreadoPor = actorId,
+                ActualizadoPor = actorId
+            }, ct);
+
+            await _vocalRepository.SaveChangesAsync(ct);
+            _securityStateService.InvalidateUser(usuario.Id);
+
+            return OperationResult.Ok($"Perfil de vocal creado para {usuario.Nombres}.");
+        }, cancellationToken);
     }
 
     private static string? NormalizePhone(string? phone)

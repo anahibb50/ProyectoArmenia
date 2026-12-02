@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IRolRepository, RolRepository>();
         services.AddScoped<IPermisoRepository, PermisoRepository>();
         services.AddScoped<IVocalRepository, VocalRepository>();
+        services.AddScoped<IDesignacionVocaliaRepository, DesignacionVocaliaRepository>();
         services.AddScoped<ICampeonatoRepository, CampeonatoRepository>();
         services.AddScoped<ICompetenciaRepository, CompetenciaRepository>();
         services.AddScoped<INominaRepository, NominaRepository>();

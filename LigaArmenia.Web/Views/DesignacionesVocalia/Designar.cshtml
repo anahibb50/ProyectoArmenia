@@ -1,0 +1,79 @@
+@model LigaArmenia.Web.ViewModels.Designaciones.DesignarVocalViewModel
+@{
+    ViewData["Title"] = "Designar vocal";
+    var d = Model.Detalle!;
+}
+
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Designación de vocales</span>
+        <h1 class="la-page-title">Designar vocal</h1>
+        <p class="la-page-description">
+            Selecciona el equipo responsable de la vocalía y el vocal que atenderá el encuentro.
+        </p>
+    </div>
+    <a asp-action="Index" class="la-btn la-btn-secondary">Volver al listado</a>
+</div>
+
+<div class="la-card mb-4">
+    <h2 class="la-card-title mb-3">Partido</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><strong>Fecha:</strong> @(d.Fecha?.ToString("dd/MM/yyyy") ?? "—")</div>
+        <div class="col-md-4"><strong>Hora:</strong> @d.HoraInicio</div>
+        <div class="col-md-4"><strong>Categoría:</strong> @d.CategoriaNombre @(d.Serie is null ? "" : $"· Serie {d.Serie}")</div>
+        <div class="col-md-6"><strong>Local:</strong> @d.EquipoLocalNombre</div>
+        <div class="col-md-6"><strong>Visitante:</strong> @d.EquipoVisitanteNombre</div>
+    </div>
+</div>
+
+<div class="la-card">
+    @if (Model.Vocales.Count == 0)
+    {
+        <p class="mb-3">
+            No hay vocales activos disponibles. Registra o activa un perfil de vocal antes de designar.
+        </p>
+        <a asp-controller="Vocales" asp-action="Index" class="la-btn la-btn-primary">Ir a Gestión de Vocales</a>
+    }
+    else
+    {
+        <form asp-action="Designar" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="PartidoId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="EquipoResponsableId" class="la-form-label"></label>
+                <select asp-for="EquipoResponsableId" asp-items="Model.EquiposParticipantes" class="la-form-select"></select>
+                <span asp-validation-for="EquipoResponsableId" class="text-danger"></span>
+                <div class="form-text">Solo puedes elegir entre los dos equipos del partido.</div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VocalId" class="la-form-label"></label>
+                <select asp-for="VocalId" class="la-form-select">
+                    <option value="">Seleccione un vocal activo…</option>
+                    @foreach (var v in Model.Vocales)
+                    {
+                        <option value="@v.Id" selected="@(Model.VocalId == v.Id)">@v.Nombres</option>
+                    }
+                </select>
+                <span asp-validation-for="VocalId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Observaciones" class="la-form-label"></label>
+                <textarea asp-for="Observaciones" class="la-form-control" rows="3" placeholder="Opcional"></textarea>
+                <span asp-validation-for="Observaciones" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="la-btn la-btn-primary">Guardar designación</button>
+                <a asp-action="Index" class="la-btn la-btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

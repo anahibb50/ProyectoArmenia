@@ -64,3 +64,13 @@ public sealed class VocalDisponibleDto
     public long Id { get; init; }
     public string Nombres { get; init; } = string.Empty;
 }
+
+/// <summary>
+/// Usuario con rol VOCAL activo que aún no tiene fila en ldbla.vocales.
+/// </summary>
+public sealed class UsuarioElegibleVocalDto
+{
+    public long UsuarioId { get; init; }
+    public string Nombres { get; init; } = string.Empty;
+    public string Correo { get; init; } = string.Empty;
+}

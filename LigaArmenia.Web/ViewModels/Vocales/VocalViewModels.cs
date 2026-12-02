@@ -36,3 +36,16 @@ public sealed class VocalEditViewModel
     [Display(Name = "Teléfono (opcional)")]
     public string? Telefono { get; set; }
 }
+
+public sealed class VocalCreateViewModel
+{
+    [Required(ErrorMessage = "Seleccione un usuario con rol VOCAL.")]
+    [Display(Name = "Usuario existente")]
+    public long UsuarioId { get; set; }
+
+    [StringLength(35, ErrorMessage = "El teléfono no puede superar los 35 caracteres.")]
+    [Display(Name = "Teléfono (opcional)")]
+    public string? Telefono { get; set; }
+
+    public IReadOnlyList<UsuarioElegibleVocalDto> UsuariosElegibles { get; set; } = Array.Empty<UsuarioElegibleVocalDto>();
+}

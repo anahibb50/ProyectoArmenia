@@ -1,0 +1,175 @@
+@model LigaArmenia.Web.ViewModels.Designaciones.DesignacionIndexViewModel
+@using LigaArmenia.Application.DTOs.Designaciones
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@{
+    ViewData["Title"] = "Designación de vocales";
+    var canManage = (await AuthorizationService.AuthorizeAsync(User, null, SystemPermissions.PartidosGestionar)).Succeeded;
+
+    string BadgeClass(string estado) => estado switch
+    {
+        EstadosDesignacionFiltro.SinDesignar => "la-badge-warning",
+        EstadosDesignacionFiltro.Designado => "la-badge-success",
+        EstadosDesignacionFiltro.Sustituido => "la-badge-neutral",
+        _ => "la-badge-neutral"
+    };
+}
+
+<div class="la-page-header">
+    <div>
+        <span class="la-page-eyebrow">Gestión Deportiva · Vocalías</span>
+        <h1 class="la-page-title">Designación de vocales</h1>
+        <p class="la-page-description">
+            Asigna el equipo responsable y el vocal de cada partido. También puedes sustituir al vocal cuando cambie la semana.
+        </p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="la-stat-card">
+            <div class="la-stat-label">Sin designar</div>
+            <div class="la-stat-value" style="color:#D97706;">@Model.TotalSinDesignar</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="la-stat-card">
+            <div class="la-stat-label">Designados</div>
+            <div class="la-stat-value" style="color:var(--la-accent-primary);">@Model.TotalDesignados</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="la-stat-card">
+            <div class="la-stat-label">Con sustitución</div>
+            <div class="la-stat-value">@Model.TotalSustituidos</div>
+        </div>
+    </div>
+</div>
+
+<div class="la-card mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="la-form-label" for="fecha">Fecha</label>
+            <input id="fecha" name="fecha" type="date" class="la-form-control"
+                   value="@(Model.Fecha?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-3">
+            <label class="la-form-label" for="categoriaId">Categoría</label>
+            <select id="categoriaId" name="categoriaId" class="la-form-select">
+                <option value="">Todas</option>
+                @foreach (var cat in Model.Categorias)
+                {
+                    <option value="@cat.Id" selected="@(Model.CategoriaId == cat.Id)">@cat.Nombre</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="la-form-label" for="serie">Serie</label>
+            <input id="serie" name="serie" maxlength="1" class="la-form-control" value="@Model.Serie" placeholder="A" />
+        </div>
+        <div class="col-md-2">
+            <label class="la-form-label" for="estadoDesignacion">Estado</label>
+            <select id="estadoDesignacion" name="estadoDesignacion" class="la-form-select">
+                <option value="">Todos</option>
+                @foreach (var estado in EstadosDesignacionFiltro.Valores)
+                {
+                    <option value="@estado" selected="@(Model.EstadoDesignacion == estado)">
+                        @EstadosDesignacionFiltro.Etiqueta(estado)
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="la-btn la-btn-primary w-100">Filtrar</button>
+        </div>
+    </form>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="la-empty-state">
+        <h2 class="la-card-title mb-2">No hay partidos para mostrar</h2>
+        <p class="mb-0">Ajusta los filtros o genera el calendario de partidos primero.</p>
+    </div>
+}
+else
+{
+    <div class="la-table-wrap mb-3">
+        <table class="la-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Categoría</th>
+                    <th>Serie</th>
+                    <th>Local</th>
+                    <th>Visitante</th>
+                    <th>Equipo responsable</th>
+                    <th>Vocal</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@(item.Fecha?.ToString("dd/MM/yyyy") ?? "—")</td>
+                    <td>@item.HoraInicio</td>
+                    <td>@item.CategoriaNombre</td>
+                    <td>@(item.Serie ?? "—")</td>
+                    <td class="fw-semibold">@item.EquipoLocalNombre</td>
+                    <td class="fw-semibold">@item.EquipoVisitanteNombre</td>
+                    <td>@(item.EquipoResponsableNombre ?? "—")</td>
+                    <td>@(item.VocalNombre ?? "—")</td>
+                    <td>
+                        <span class="la-badge @BadgeClass(item.EstadoDesignacion)">
+                            @EstadosDesignacionFiltro.Etiqueta(item.EstadoDesignacion)
+                        </span>
+                    </td>
+                    <td class="d-flex flex-wrap gap-1">
+                        <a asp-action="Detalle" asp-route-partidoId="@item.PartidoId" class="la-btn la-btn-secondary la-btn-sm">Ver</a>
+                        @if (canManage && item.PuedeModificarse)
+                        {
+                            if (item.VocalId is null)
+                            {
+                                <a asp-action="Designar" asp-route-partidoId="@item.PartidoId" class="la-btn la-btn-primary la-btn-sm">Designar</a>
+                            }
+                            else
+                            {
+                                <a asp-action="Sustituir" asp-route-partidoId="@item.PartidoId" class="la-btn la-btn-primary la-btn-sm">Sustituir vocal</a>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>Mostrando @Model.Items.Count de @Model.TotalFiltered · Página @Model.Page de @Model.TotalPages</div>
+        <nav class="d-flex gap-1">
+            @if (Model.Page > 1)
+            {
+                <a class="la-btn la-btn-secondary la-btn-sm"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page - 1)"
+                   asp-route-fecha="@Model.Fecha?.ToString("yyyy-MM-dd")"
+                   asp-route-categoriaId="@Model.CategoriaId"
+                   asp-route-serie="@Model.Serie"
+                   asp-route-estadoDesignacion="@Model.EstadoDesignacion">Anterior</a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="la-btn la-btn-secondary la-btn-sm"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page + 1)"
+                   asp-route-fecha="@Model.Fecha?.ToString("yyyy-MM-dd")"
+                   asp-route-categoriaId="@Model.CategoriaId"
+                   asp-route-serie="@Model.Serie"
+                   asp-route-estadoDesignacion="@Model.EstadoDesignacion">Siguiente</a>
+            }
+        </nav>
+    </div>
+}
