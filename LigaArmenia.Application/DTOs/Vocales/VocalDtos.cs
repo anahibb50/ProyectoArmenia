@@ -15,6 +15,8 @@ public sealed class VocalListItemDto
     public string Nombres { get; init; } = string.Empty;
     public string? Correo { get; init; }
     public string? Telefono { get; init; }
+    public long? EquipoId { get; init; }
+    public string EquipoEtiqueta { get; init; } = "Sin equipo";
     public bool Activo { get; init; }
     public bool UsuarioActivo { get; init; }
     public bool TieneRolVocal { get; init; }
@@ -41,6 +43,8 @@ public sealed class VocalDetailDto
     public string Nombres { get; init; } = string.Empty;
     public string? Correo { get; init; }
     public string? Telefono { get; init; }
+    public long? EquipoId { get; init; }
+    public string EquipoEtiqueta { get; init; } = "Sin equipo";
     public bool Activo { get; init; }
     public bool UsuarioActivo { get; init; }
     public bool TieneRolVocal { get; init; }
@@ -51,6 +55,7 @@ public sealed class VocalDetailDto
 public sealed class UpdateVocalDto
 {
     public long Id { get; set; }
+    public long EquipoId { get; set; }
     public string Nombres { get; set; } = string.Empty;
     public string? Telefono { get; set; }
 }
@@ -73,4 +78,14 @@ public sealed class UsuarioElegibleVocalDto
     public long UsuarioId { get; init; }
     public string Nombres { get; init; } = string.Empty;
     public string Correo { get; init; } = string.Empty;
+}
+
+public sealed class EquipoOpcionVocalDto
+{
+    public long Id { get; init; }
+    public string Nombre { get; init; } = string.Empty;
+    public string CodigoCategoria { get; init; } = string.Empty;
+    public string NombreCategoria { get; init; } = string.Empty;
+    public string Temporada { get; init; } = string.Empty;
+    public string Etiqueta { get; init; } = string.Empty;
 }

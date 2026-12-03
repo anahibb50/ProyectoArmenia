@@ -6,6 +6,7 @@ using LigaArmenia.Application.Interfaces.Security;
 using LigaArmenia.Application.Interfaces.Services;
 using LigaArmenia.Application.Services;
 using LigaArmenia.Domain.Entities;
+using LigaArmenia.Domain.Rules;
 using Moq;
 
 namespace LigaArmenia.Application.Tests;
@@ -43,7 +44,8 @@ public sealed class DesignacionVocaliaServiceTests
     {
         SetupPartidoSinDesignacion();
         SetupDetalleModificable(vocalId: null);
-        SetupVocalActivo(VocalNuevoId, "Nuevo Vocal");
+        SetupDiaDondeResponsableEs(400);
+        SetupVocalActivo(VocalNuevoId, "Nuevo Vocal", 400);
 
         DesignacionesVocalium? creada = null;
         _repo.Setup(r => r.AddDesignacionAsync(It.IsAny<DesignacionesVocalium>(), It.IsAny<CancellationToken>()))
@@ -54,15 +56,15 @@ public sealed class DesignacionVocaliaServiceTests
         var result = await _sut.DesignarAsync(new GuardarDesignacionDto
         {
             PartidoId = PartidoId,
-            EquipoResponsableId = LocalId,
+            EquipoResponsableId = 400,
             VocalId = VocalNuevoId,
             Observaciones = "Jornada 1"
         });
 
-        Assert.True(result.Succeeded);
+        Assert.True(result.Succeeded, result.Message);
         Assert.NotNull(creada);
         Assert.Equal(PartidoId, creada!.PartidoId);
-        Assert.Equal(LocalId, creada.EquipoResponsableId);
+        Assert.Equal(400, creada.EquipoResponsableId);
         Assert.Equal(VocalNuevoId, creada.VocalId);
         Assert.Equal(ActorId, creada.CreadoPor);
         Assert.Equal(ActorId, creada.ActualizadoPor);
@@ -136,7 +138,8 @@ public sealed class DesignacionVocaliaServiceTests
     {
         SetupPartidoSinDesignacion();
         SetupDetalleModificable(vocalId: null);
-        SetupVocalActivo(VocalNuevoId, "Vocal");
+        SetupDiaDondeResponsableEs(400);
+        SetupVocalActivo(VocalNuevoId, "Vocal", 400);
 
         var result = await _sut.DesignarAsync(new GuardarDesignacionDto
         {
@@ -146,7 +149,7 @@ public sealed class DesignacionVocaliaServiceTests
         });
 
         Assert.False(result.Succeeded);
-        Assert.Contains("local o el visitante", result.Message!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("siguiente encuentro", result.Message!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -201,7 +204,8 @@ public sealed class DesignacionVocaliaServiceTests
     {
         SetupPartidoSinDesignacion();
         SetupDetalleModificable(vocalId: null);
-        SetupVocalActivo(VocalNuevoId, "Vocal sin acta");
+        SetupDiaDondeResponsableEs(400);
+        SetupVocalActivo(VocalNuevoId, "Vocal sin acta", 400);
         _repo.Setup(r => r.AddDesignacionAsync(It.IsAny<DesignacionesVocalium>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         _repo.Setup(r => r.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
@@ -209,7 +213,7 @@ public sealed class DesignacionVocaliaServiceTests
         var result = await _sut.DesignarAsync(new GuardarDesignacionDto
         {
             PartidoId = PartidoId,
-            EquipoResponsableId = VisitanteId,
+            EquipoResponsableId = 400,
             VocalId = VocalNuevoId
         });
 
@@ -243,6 +247,7 @@ public sealed class DesignacionVocaliaServiceTests
             Id = PartidoId,
             EquipoLocalId = LocalId,
             EquipoVisitanteId = VisitanteId,
+            Fecha = new DateOnly(2026, 12, 5),
             Estado = "PROGRAMADO",
             DesignacionesVocalium = null,
             Vocalias = null
@@ -297,9 +302,40 @@ public sealed class DesignacionVocaliaServiceTests
             });
     }
 
-    private void SetupVocalActivo(long id, string nombres)
+    private void SetupVocalActivo(long id, string nombres, long? equipoId = null)
     {
         _repo.Setup(r => r.GetVocalActivoAsync(id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Vocale { Id = id, Nombres = nombres, Activo = true });
+            .ReturnsAsync(new Vocale { Id = id, Nombres = nombres, Activo = true, EquipoId = equipoId });
+    }
+
+    private void SetupDiaDondeResponsableEs(long equipoResponsableId)
+    {
+        _repo.Setup(r => r.GetPartidosDelDiaAsync(
+                new DateOnly(2026, 12, 5),
+                null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<PartidoVocaliaDia>
+            {
+                new(
+                    PartidoId,
+                    "SENIOR_A",
+                    new TimeOnly(8, 0),
+                    LocalId,
+                    "Local",
+                    VisitanteId,
+                    "Visitante",
+                    false,
+                    true),
+                new(
+                    PartidoId + 1,
+                    "SENIOR_B",
+                    new TimeOnly(10, 0),
+                    300,
+                    "Otro",
+                    equipoResponsableId,
+                    "Responsable",
+                    false,
+                    true)
+            });
     }
 }

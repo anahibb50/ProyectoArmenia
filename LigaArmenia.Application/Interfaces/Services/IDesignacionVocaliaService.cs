@@ -10,6 +10,8 @@ public interface IDesignacionVocaliaService
     Task<DesignacionDetalleDto?> GetDetalleAsync(long partidoId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CategoriaOpcionDto>> GetCategoriasAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<VocalDisponibleDto>> GetVocalesDisponiblesAsync(CancellationToken cancellationToken = default);
+    Task<PropuestaDesignacionDto> ProponerAsync(long partidoId, CancellationToken cancellationToken = default);
     Task<OperationResult> DesignarAsync(GuardarDesignacionDto dto, CancellationToken cancellationToken = default);
     Task<OperationResult> SustituirAsync(GuardarDesignacionDto dto, CancellationToken cancellationToken = default);
+    Task<OperationResult> DelegarDiaAsync(DateOnly fecha, string? cancha, CancellationToken cancellationToken = default);
 }

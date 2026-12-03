@@ -27,6 +27,8 @@ public partial class Partido
 
     public short? HorarioId { get; set; }
 
+    public short CanchaId { get; set; }
+
     public string Estado { get; set; } = null!;
 
     public decimal CostoArbitrajeTotal { get; set; }
@@ -56,6 +58,8 @@ public partial class Partido
     public virtual ICollection<CambiosProgramacion> CambiosProgramacions { get; set; } = new List<CambiosProgramacion>();
 
     public virtual ICollection<CargosPartido> CargosPartidos { get; set; } = new List<CargosPartido>();
+
+    public virtual Cancha Cancha { get; set; } = null!;
 
     public virtual Categoria Categoria { get; set; } = null!;
 

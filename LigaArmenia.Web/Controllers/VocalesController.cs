@@ -74,7 +74,9 @@ public sealed class VocalesController : Controller
             TieneRolVocal = vocal.TieneRolVocal,
             CreadoEn = vocal.CreadoEn,
             Nombres = vocal.Nombres,
-            Telefono = vocal.Telefono
+            Telefono = vocal.Telefono,
+            EquipoId = vocal.EquipoId ?? 0,
+            Equipos = await _vocalService.GetEquiposParaVocalAsync(vocal.EquipoId, cancellationToken)
         };
 
         return View(vm);
@@ -86,12 +88,16 @@ public sealed class VocalesController : Controller
     public async Task<IActionResult> Edit(VocalEditViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
+        {
+            model.Equipos = await _vocalService.GetEquiposParaVocalAsync(model.EquipoId > 0 ? model.EquipoId : null, cancellationToken);
             return View(model);
+        }
 
         var result = await _vocalService.UpdateAsync(
             new UpdateVocalDto
             {
                 Id = model.Id,
+                EquipoId = model.EquipoId,
                 Nombres = model.Nombres,
                 Telefono = model.Telefono
             },
@@ -102,6 +108,7 @@ public sealed class VocalesController : Controller
             foreach (var error in result.Errors)
                 ModelState.AddModelError(string.Empty, error);
 
+            model.Equipos = await _vocalService.GetEquiposParaVocalAsync(model.EquipoId > 0 ? model.EquipoId : null, cancellationToken);
             return View(model);
         }
 
@@ -133,7 +140,8 @@ public sealed class VocalesController : Controller
     public async Task<IActionResult> Create(CancellationToken cancellationToken = default)
     {
         var usuarios = await _vocalService.GetUsuariosElegiblesParaPerfilAsync(cancellationToken);
-        return View(new VocalCreateViewModel { UsuariosElegibles = usuarios });
+        var equipos = await _vocalService.GetEquiposParaVocalAsync(null, cancellationToken);
+        return View(new VocalCreateViewModel { UsuariosElegibles = usuarios, Equipos = equipos });
     }
 
     [HttpPost]
@@ -143,11 +151,12 @@ public sealed class VocalesController : Controller
     {
         var usuarios = await _vocalService.GetUsuariosElegiblesParaPerfilAsync(cancellationToken);
         model.UsuariosElegibles = usuarios;
+        model.Equipos = await _vocalService.GetEquiposParaVocalAsync(null, cancellationToken);
 
         if (!ModelState.IsValid)
             return View(model);
 
-        var result = await _vocalService.CreateFromUsuarioAsync(model.UsuarioId, model.Telefono, cancellationToken);
+        var result = await _vocalService.CreateFromUsuarioAsync(model.UsuarioId, model.EquipoId, model.Telefono, cancellationToken);
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)

@@ -13,6 +13,8 @@ public static class CalendarioReglas
     public const string Final = "FINAL";
     public const string TercerPuesto = "TERCER_PUESTO";
     public const string DescansoRotacion = "ROTACION_2_JUEGA_1_DESCANSA";
+    public const string CanchaSenior = "SENIOR";
+    public const string CanchaFormativa = "FORMATIVA";
 
     public const string MotivoReemplazo = "Cambio de equipos";
     public static readonly TimeOnly Apertura = new(8, 0);
@@ -26,6 +28,17 @@ public static class CalendarioReglas
 
     public static DateOnly Sabado(DateOnly fecha) =>
         fecha.DayOfWeek == DayOfWeek.Sunday ? fecha.AddDays(-1) : fecha;
+
+    public static string CanchaDe(string codigoCategoria) =>
+        codigoCategoria is "SENIOR_A" or "SENIOR_B" ? CanchaSenior : CanchaFormativa;
+
+    public static int TurnoDeCancha(string codigoCategoria) =>
+        codigoCategoria is "SENIOR_B" or "FEMENINO" ? 1 : 0;
+
+    public static string NombreCancha(string codigoCategoria) =>
+        CanchaDe(codigoCategoria) == CanchaSenior
+            ? "Cancha sénior"
+            : "Cancha infantil y femenino";
 
     public static (long Menor, long Mayor) Par(long local, long visitante) =>
         local < visitante ? (local, visitante) : (visitante, local);

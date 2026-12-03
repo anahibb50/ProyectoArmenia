@@ -8,8 +8,8 @@
         <span class="la-page-eyebrow">Seguridad · Vocales</span>
         <h1 class="la-page-title">Registrar perfil de vocal</h1>
         <p class="la-page-description">
-            Vincula un usuario existente con rol VOCAL a un perfil operativo para designaciones.
-            Si aún no existe el usuario, créalo desde Usuarios con el rol VOCAL.
+            Cada equipo tiene un usuario de vocal. Ese usuario hace la vocalía cuando a su equipo le toca,
+            que es cuando es visitante del partido siguiente.
         </p>
     </div>
     <a asp-action="Index" class="la-btn la-btn-secondary">Volver</a>
@@ -42,6 +42,18 @@
                     }
                 </select>
                 <span asp-validation-for="UsuarioId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                @if (Model.Equipos.Count == 0)
+                {
+                    <p class="mb-0">No hay equipos libres. Cada equipo solo puede tener un vocal.</p>
+                }
+                else
+                {
+                    <partial name="_SelectorEquipo" model="new LigaArmenia.Web.ViewModels.Vocales.SelectorEquipoVocalModel { EquipoId = Model.EquipoId, Equipos = Model.Equipos }" />
+                }
+                <span asp-validation-for="EquipoId" class="text-danger"></span>
             </div>
 
             <div class="mb-4">

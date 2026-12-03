@@ -22,7 +22,7 @@ public sealed class CompetenciaRepository(LigaArmeniaDbContext db) : ICompetenci
             p.Estado == VocaliaMovilReglas.PartidoBorrador || p.Estado == VocaliaMovilReglas.PartidoProgramado
                 || p.Estado == VocaliaMovilReglas.PartidoDiferido,
             p.Vocalias == null && p.DesignacionesVocalium == null && !p.CargosPartidos.Any()
-                && !p.PartidosSancionCumplidos.Any(), p.Vocalias != null);
+                && !p.PartidosSancionCumplidos.Any(), p.Vocalias != null, p.Cancha.Nombre);
 
     private IQueryable<Horario> TurnosValidos => db.Horarios.AsNoTracking()
         .Where(h => h.Activo && h.HoraInicio >= Apertura && h.HoraFin <= Cierre && h.HoraInicio < h.HoraFin);
@@ -157,7 +157,7 @@ public sealed class CompetenciaRepository(LigaArmeniaDbContext db) : ICompetenci
         {
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-            // Los horarios pertenecen a una sola cancha y se comparten entre todas las categorías.
+            // Cada cancha tiene sus propios horarios: sénior por un lado, infantil y femenino por el otro.
             await db.Database.ExecuteSqlRawAsync(
                 "LOCK TABLE ldbla.partidos, ldbla.descansos_equipo IN SHARE ROW EXCLUSIVE MODE", ct);
             var resultado = await guardar();
@@ -236,6 +236,15 @@ public sealed class CompetenciaRepository(LigaArmeniaDbContext db) : ICompetenci
         if (turnos.Count == 0)
             return OperationResult.Fail("Activa al menos un turno entre las 08:00 y las 18:00.");
 
+        var canchaCodigo = CanchaDe(categoria.Codigo);
+        var canchaId = await db.Canchas.AsNoTracking()
+            .Where(c => c.Codigo == canchaCodigo)
+            .Select(c => (short?)c.Id)
+            .SingleOrDefaultAsync(ct);
+        if (canchaId is null)
+            return OperationResult.Fail("Faltan las canchas de la liga. Aplica el script de canchas antes de programar.");
+        var turnoCategoria = TurnoDeCancha(categoria.Codigo);
+
         var limite = inicio.AddDays(104 * 7);
         if (categoria.Temporada.FechaFin is { } fin && fin < limite)
             limite = fin;
@@ -250,56 +259,54 @@ public sealed class CompetenciaRepository(LigaArmeniaDbContext db) : ICompetenci
         var nuevosDescansos = new List<DescansosEquipo>();
         foreach (var jornada in jornadas)
         {
-            var asignada = false;
-            for (; fecha <= limite; fecha = fecha.AddDays(7))
+            foreach (var (local, visitante) in jornada)
             {
-                var semana = (fecha.DayNumber - inicio.DayNumber) / 7;
-                if (semana % 3 == 2)
+                var asignado = false;
+                for (var cursor = fecha; cursor <= limite; cursor = cursor.AddDays(7))
                 {
-                    if (reservas.Any(p => p.JugadoOPendiente && p.Fecha >= fecha && p.Fecha <= fecha.AddDays(1)
-                            && (equipos.Contains(p.Local) || equipos.Contains(p.Visitante))))
-                        return OperationResult.Fail($"Ya hay partidos de estos equipos en el descanso del {fecha:dd/MM/yyyy}. Elige otro inicio.");
+                    var semana = (cursor.DayNumber - inicio.DayNumber) / 7;
+                    if (semana % 3 == 2)
+                    {
+                        if (reservas.Any(p => p.JugadoOPendiente && p.Fecha >= cursor && p.Fecha <= cursor.AddDays(1)
+                                && (equipos.Contains(p.Local) || equipos.Contains(p.Visitante))))
+                            return OperationResult.Fail($"Ya hay partidos de estos equipos en el descanso del {cursor:dd/MM/yyyy}. Elige otro inicio.");
 
-                    foreach (var id in equipos)
-                        if (descansosRegistrados.Add((id, fecha)))
-                            nuevosDescansos.Add(new DescansosEquipo
-                            {
-                                EquipoId = id, FechaSabado = fecha, Motivo = DescansoRotacion,
-                                CreadoPor = usuarioId, ActualizadoPor = usuarioId
-                            });
-                    continue;
-                }
+                        foreach (var id in equipos)
+                            if (descansosRegistrados.Add((id, cursor)))
+                                nuevosDescansos.Add(new DescansosEquipo
+                                {
+                                    EquipoId = id, FechaSabado = cursor, Motivo = DescansoRotacion,
+                                    CreadoPor = usuarioId, ActualizadoPor = usuarioId
+                                });
+                        continue;
+                    }
 
-                var equiposJornada = jornada.SelectMany(p => new[] { p.Local, p.Visitante }).ToHashSet();
-                if (equiposJornada.Any(id => descansosRegistrados.Contains((id, fecha))) ||
-                    reservas.Any(p => p.JugadoOPendiente && p.Fecha >= fecha && p.Fecha <= fecha.AddDays(1)
-                        && (equiposJornada.Contains(p.Local) || equiposJornada.Contains(p.Visitante))))
-                    continue;
+                    if (descansosRegistrados.Contains((local, cursor)) || descansosRegistrados.Contains((visitante, cursor))
+                        || reservas.Any(p => p.JugadoOPendiente && p.Fecha >= cursor && p.Fecha <= cursor.AddDays(1)
+                            && (p.Local == local || p.Local == visitante || p.Visitante == local || p.Visitante == visitante)))
+                        continue;
 
-                var espacios = EspaciosDisponibles(fecha, limite, turnos, reservas, jornada.Count);
-                if (espacios.Count < jornada.Count)
-                    continue;
+                    var espacios = EspaciosDeCategoria(cursor, limite, turnos, reservas, 1, canchaId.Value, turnoCategoria);
+                    if (espacios.Count == 0)
+                        continue;
 
-                for (var i = 0; i < jornada.Count; i++)
-                {
-                    var (local, visitante) = jornada[i];
-                    var (dia, turno) = espacios[i];
+                    var (dia, turno) = espacios[0];
                     programados.Add(new Partido
                     {
                         TemporadaId = categoria.TemporadaId, CategoriaId = categoria.Id, Serie = categoria.Serie,
                         Etapa = solicitud.Etapa, Fase = fase, GrupoFase = grupo, EquipoLocalId = local,
-                        EquipoVisitanteId = visitante, Fecha = dia, HorarioId = turno.Id,
+                        EquipoVisitanteId = visitante, Fecha = dia, HorarioId = turno.Id, CanchaId = canchaId.Value,
                         Estado = VocaliaMovilReglas.PartidoProgramado, CreadoPor = usuarioId, ActualizadoPor = usuarioId
                     });
+                    reservas.Add(new Reserva(dia, canchaId.Value, turno.Id, turno.Inicio, turno.Fin, local, visitante, true));
+                    asignado = true;
+                    fecha = cursor;
+                    break;
                 }
 
-                asignada = true;
-                fecha = fecha.AddDays(7);
-                break;
+                if (!asignado)
+                    return OperationResult.Fail("No hay fines de semana disponibles para completar todas las jornadas.");
             }
-
-            if (!asignada)
-                return OperationResult.Fail("No hay fines de semana disponibles para completar todas las jornadas.");
         }
 
         db.Partidos.AddRange(programados);
@@ -376,8 +383,14 @@ public sealed class CompetenciaRepository(LigaArmeniaDbContext db) : ICompetenci
                 (d.EquipoId == local || d.EquipoId == visitante), ct))
             return OperationResult.Fail("Uno de los equipos tiene descanso ese fin de semana.");
 
+        var turnoElegido = new TurnoCompetencia(horario.Id, horario.HoraInicio, horario.HoraFin);
+        var turnos = await TurnosAsync(ct);
+        if (!HorarioDeLaCategoria(fecha, turnoElegido, turnos, TurnoDeCancha(
+                await db.Categorias.AsNoTracking().Where(c => c.Id == partido.CategoriaId).Select(c => c.Codigo).SingleAsync(ct))))
+            return OperationResult.Fail("Ese horario le corresponde a la otra categoría de la misma cancha.");
+
         var reservas = await ReservasAsync(sabado, sabado.AddDays(1), partido.Id, ct);
-        if (Ocupado(reservas, fecha, new TurnoCompetencia(horario.Id, horario.HoraInicio, horario.HoraFin)))
+        if (Ocupado(reservas, partido.CanchaId, fecha, turnoElegido))
             return OperationResult.Fail("La cancha ya está ocupada en ese horario.");
         if (reservas.Any(p => p.JugadoOPendiente &&
                 (p.Local == local || p.Local == visitante || p.Visitante == local || p.Visitante == visitante)))
@@ -399,34 +412,49 @@ public sealed class CompetenciaRepository(LigaArmeniaDbContext db) : ICompetenci
         return OperationResult.Ok("Partido actualizado. El cambio quedó registrado en el historial.");
     }
 
-    private sealed record Reserva(DateOnly Fecha, short? HorarioId, TimeOnly? Inicio, TimeOnly? Fin,
+    private sealed record Reserva(DateOnly Fecha, short CanchaId, short? HorarioId, TimeOnly? Inicio, TimeOnly? Fin,
         long Local, long Visitante, bool JugadoOPendiente);
 
     private Task<List<Reserva>> ReservasAsync(DateOnly desde, DateOnly hasta, long? excluir, CancellationToken ct) =>
         db.Partidos.AsNoTracking().Where(p => p.Fecha >= desde && p.Fecha <= hasta && (excluir == null || p.Id != excluir))
-            .Select(p => new Reserva(p.Fecha!.Value, p.HorarioId,
+            .Select(p => new Reserva(p.Fecha!.Value, p.CanchaId, p.HorarioId,
                 p.Horario == null ? null : p.Horario.HoraInicio, p.Horario == null ? null : p.Horario.HoraFin,
                 p.EquipoLocalId, p.EquipoVisitanteId, p.Estado != VocaliaMovilReglas.PartidoAnulado)).ToListAsync(ct);
 
-    private static bool Ocupado(IEnumerable<Reserva> reservas, DateOnly fecha, TurnoCompetencia turno) =>
-        reservas.Any(r => r.Fecha == fecha &&
+    private static bool Ocupado(IEnumerable<Reserva> reservas, short canchaId, DateOnly fecha, TurnoCompetencia turno) =>
+        reservas.Any(r => r.CanchaId == canchaId && r.Fecha == fecha &&
             (r.HorarioId == turno.Id || (r.Inicio < turno.Fin && turno.Inicio < r.Fin)));
 
-    private static List<(DateOnly Fecha, TurnoCompetencia Turno)> EspaciosDisponibles(DateOnly sabado, DateOnly limite,
-        IReadOnlyList<TurnoCompetencia> turnos, IReadOnlyList<Reserva> reservas, int cantidad)
+    private static bool HorarioDeLaCategoria(DateOnly fecha, TurnoCompetencia turno,
+        IReadOnlyList<TurnoCompetencia> turnos, int turnoCategoria)
     {
+        var ordenados = turnos.OrderBy(t => t.Inicio).ThenBy(t => t.Fin).ToList();
+        var indiceDia = ordenados.FindIndex(t => t.Id == turno.Id);
+        if (indiceDia < 0)
+            return false;
+
+        var indice = (fecha.DayOfWeek == DayOfWeek.Sunday ? ordenados.Count : 0) + indiceDia;
+        return indice % 2 == turnoCategoria;
+    }
+
+    private static List<(DateOnly Fecha, TurnoCompetencia Turno)> EspaciosDeCategoria(DateOnly sabado, DateOnly limite,
+        IReadOnlyList<TurnoCompetencia> turnos, IReadOnlyList<Reserva> reservas, int cantidad,
+        short canchaId, int turnoCategoria)
+    {
+        var ordenados = turnos.OrderBy(t => t.Inicio).ThenBy(t => t.Fin).ToList();
         var espacios = new List<(DateOnly, TurnoCompetencia)>();
+        var indice = 0;
         for (var fecha = sabado; fecha <= sabado.AddDays(1) && fecha <= limite; fecha = fecha.AddDays(1))
         {
-            TimeOnly? ultimoFin = null;
-            foreach (var turno in turnos.OrderBy(t => t.Fin).ThenBy(t => t.Inicio))
+            foreach (var turno in ordenados)
             {
-                if (turno.Inicio < ultimoFin || Ocupado(reservas, fecha, turno))
+                var deLaCategoria = indice % 2 == turnoCategoria;
+                indice++;
+                if (!deLaCategoria || Ocupado(reservas, canchaId, fecha, turno))
                     continue;
                 espacios.Add((fecha, turno));
                 if (espacios.Count == cantidad)
                     return espacios;
-                ultimoFin = turno.Fin;
             }
         }
 

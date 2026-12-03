@@ -20,7 +20,8 @@
         <span class="la-page-eyebrow">Gestión Deportiva · Vocalías</span>
         <h1 class="la-page-title">Designación de vocales</h1>
         <p class="la-page-description">
-            Asigna el equipo responsable y el vocal de cada partido. También puedes sustituir al vocal cuando cambie la semana.
+            El vocal de un partido es el usuario del equipo visitante del siguiente horario.
+            Sénior A y Sénior B se cubren entre sí. Infantil solo con Infantil y Femenino solo con Femenino.
         </p>
     </div>
 </div>
@@ -53,29 +54,56 @@
             <input id="fecha" name="fecha" type="date" class="la-form-control"
                    value="@(Model.Fecha?.ToString("yyyy-MM-dd"))" />
         </div>
-        <div class="col-md-3">
-            <label class="la-form-label" for="categoriaId">Categoría</label>
-            <select id="categoriaId" name="categoriaId" class="la-form-select">
-                <option value="">Todas</option>
-                @foreach (var cat in Model.Categorias)
+        <div class="col-md-4">
+            <label class="la-form-label" for="cancha">Cancha</label>
+            <select id="cancha" name="cancha" class="la-form-select">
+                @if (string.IsNullOrEmpty(Model.Cancha))
                 {
-                    <option value="@cat.Id" selected="@(Model.CategoriaId == cat.Id)">@cat.Nombre</option>
+                    <option value="" selected>Todas</option>
+                }
+                else
+                {
+                    <option value="">Todas</option>
+                }
+                @if (Model.Cancha == "SENIOR")
+                {
+                    <option value="SENIOR" selected>Cancha sénior · A y B</option>
+                }
+                else
+                {
+                    <option value="SENIOR">Cancha sénior · A y B</option>
+                }
+                @if (Model.Cancha == "FORMATIVA")
+                {
+                    <option value="FORMATIVA" selected>Cancha infantil y femenino</option>
+                }
+                else
+                {
+                    <option value="FORMATIVA">Cancha infantil y femenino</option>
                 }
             </select>
         </div>
-        <div class="col-md-2">
-            <label class="la-form-label" for="serie">Serie</label>
-            <input id="serie" name="serie" maxlength="1" class="la-form-control" value="@Model.Serie" placeholder="A" />
-        </div>
-        <div class="col-md-2">
+        <div class="col-md-3">
             <label class="la-form-label" for="estadoDesignacion">Estado</label>
             <select id="estadoDesignacion" name="estadoDesignacion" class="la-form-select">
-                <option value="">Todos</option>
+                @if (string.IsNullOrEmpty(Model.EstadoDesignacion))
+                {
+                    <option value="" selected>Todos</option>
+                }
+                else
+                {
+                    <option value="">Todos</option>
+                }
                 @foreach (var estado in EstadosDesignacionFiltro.Valores)
                 {
-                    <option value="@estado" selected="@(Model.EstadoDesignacion == estado)">
-                        @EstadosDesignacionFiltro.Etiqueta(estado)
-                    </option>
+                    if (Model.EstadoDesignacion == estado)
+                    {
+                        <option value="@estado" selected>@EstadosDesignacionFiltro.Etiqueta(estado)</option>
+                    }
+                    else
+                    {
+                        <option value="@estado">@EstadosDesignacionFiltro.Etiqueta(estado)</option>
+                    }
                 }
             </select>
         </div>
@@ -83,6 +111,19 @@
             <button type="submit" class="la-btn la-btn-primary w-100">Filtrar</button>
         </div>
     </form>
+    @if (canManage && Model.Fecha.HasValue)
+    {
+        <form asp-action="Delegar" method="post" class="mt-3 d-flex flex-wrap align-items-center gap-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="fecha" value="@Model.Fecha.Value.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="cancha" value="@Model.Cancha" />
+            <input type="hidden" name="estadoDesignacion" value="@Model.EstadoDesignacion" />
+            <button type="submit" class="la-btn la-btn-secondary">Delegar vocalías del día</button>
+            <span class="la-form-hint mb-0">
+                El de las 08:00 lo cubre el visitante de las 10:00, y así hasta el último, que lo cubre el visitante del primero.
+            </span>
+        </form>
+    }
 </div>
 
 @if (Model.Items.Count == 0)
@@ -100,8 +141,8 @@ else
                 <tr>
                     <th>Fecha</th>
                     <th>Hora</th>
+                    <th>Cancha</th>
                     <th>Categoría</th>
-                    <th>Serie</th>
                     <th>Local</th>
                     <th>Visitante</th>
                     <th>Equipo responsable</th>
@@ -116,8 +157,8 @@ else
                 <tr>
                     <td>@(item.Fecha?.ToString("dd/MM/yyyy") ?? "—")</td>
                     <td>@item.HoraInicio</td>
+                    <td>@item.CanchaNombre</td>
                     <td>@item.CategoriaNombre</td>
-                    <td>@(item.Serie ?? "—")</td>
                     <td class="fw-semibold">@item.EquipoLocalNombre</td>
                     <td class="fw-semibold">@item.EquipoVisitanteNombre</td>
                     <td>@(item.EquipoResponsableNombre ?? "—")</td>
@@ -156,8 +197,7 @@ else
                    asp-action="Index"
                    asp-route-page="@(Model.Page - 1)"
                    asp-route-fecha="@Model.Fecha?.ToString("yyyy-MM-dd")"
-                   asp-route-categoriaId="@Model.CategoriaId"
-                   asp-route-serie="@Model.Serie"
+                   asp-route-cancha="@Model.Cancha"
                    asp-route-estadoDesignacion="@Model.EstadoDesignacion">Anterior</a>
             }
             @if (Model.Page < Model.TotalPages)
@@ -166,8 +206,7 @@ else
                    asp-action="Index"
                    asp-route-page="@(Model.Page + 1)"
                    asp-route-fecha="@Model.Fecha?.ToString("yyyy-MM-dd")"
-                   asp-route-categoriaId="@Model.CategoriaId"
-                   asp-route-serie="@Model.Serie"
+                   asp-route-cancha="@Model.Cancha"
                    asp-route-estadoDesignacion="@Model.EstadoDesignacion">Siguiente</a>
             }
         </nav>

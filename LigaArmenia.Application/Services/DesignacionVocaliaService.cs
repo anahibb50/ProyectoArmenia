@@ -6,6 +6,7 @@ using LigaArmenia.Application.Interfaces.Repositories;
 using LigaArmenia.Application.Interfaces.Security;
 using LigaArmenia.Application.Interfaces.Services;
 using LigaArmenia.Domain.Entities;
+using LigaArmenia.Domain.Rules;
 
 namespace LigaArmenia.Application.Services;
 
@@ -62,6 +63,107 @@ public sealed class DesignacionVocaliaService : IDesignacionVocaliaService
     public Task<IReadOnlyList<VocalDisponibleDto>> GetVocalesDisponiblesAsync(CancellationToken cancellationToken = default)
         => _vocalService.GetAvailableForDesignationAsync(cancellationToken);
 
+    public async Task<PropuestaDesignacionDto> ProponerAsync(long partidoId, CancellationToken cancellationToken = default)
+    {
+        var detalle = await _repository.GetDetalleAsync(partidoId, cancellationToken);
+        if (detalle is null)
+            return new PropuestaDesignacionDto { Motivo = "El partido seleccionado no existe." };
+
+        if (!detalle.PuedeModificarse)
+            return new PropuestaDesignacionDto { Motivo = detalle.MotivoBloqueo ?? "Esta designación no puede modificarse." };
+
+        if (detalle.Fecha is null)
+            return new PropuestaDesignacionDto { Motivo = "El partido no tiene fecha, así que no se puede calcular el vocal." };
+
+        var dia = await _repository.GetPartidosDelDiaAsync(detalle.Fecha.Value, null, cancellationToken);
+        return await CompletarPropuestaAsync(partidoId, dia, cancellationToken);
+    }
+
+    public Task<OperationResult> DelegarDiaAsync(
+        DateOnly fecha,
+        string? cancha,
+        CancellationToken cancellationToken = default)
+    {
+        return _transactionRunner.ExecuteAsync(async ct =>
+        {
+            var dia = await _repository.GetPartidosDelDiaAsync(fecha, cancha, ct);
+            if (dia.Count == 0)
+                return OperationResult.Fail("Ese día no tiene partidos para la cancha elegida.");
+
+            var pendientes = dia.Where(p => !p.YaTieneVocal && p.PuedeModificarse).ToList();
+            if (pendientes.Count == 0)
+                return OperationResult.Fail("Los partidos de ese día ya tienen vocal o no se pueden modificar.");
+
+            var asignaciones = ReglasVocaliaEquipo.Resolver(dia);
+            var equipoIds = asignaciones.Select(a => a.EquipoResponsableId).Distinct().ToArray();
+            var vocales = await _repository.GetVocalesActivosPorEquipoAsync(equipoIds, ct);
+            var porEquipo = vocales
+                .Where(v => v.EquipoId.HasValue)
+                .GroupBy(v => v.EquipoId!.Value)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var hechas = 0;
+            var avisos = new List<string>();
+            var now = DateTime.UtcNow;
+            var actorId = _currentUser.UserId;
+
+            foreach (var partido in pendientes.OrderBy(p => p.Hora).ThenBy(p => p.PartidoId))
+            {
+                var asignacion = asignaciones.FirstOrDefault(a => a.PartidoId == partido.PartidoId);
+                var titulo = $"{partido.Hora:HH:mm} {partido.EquipoLocalNombre} vs {partido.EquipoVisitanteNombre}";
+                if (asignacion is null)
+                {
+                    avisos.Add($"{titulo}: hace falta otro partido del mismo grupo ese día.");
+                    continue;
+                }
+
+                if (!porEquipo.TryGetValue(asignacion.EquipoResponsableId, out var vocal))
+                {
+                    avisos.Add($"{titulo}: {asignacion.EquipoResponsableNombre} no tiene un usuario de vocal.");
+                    continue;
+                }
+
+                var tracked = await _repository.GetPartidoForUpdateAsync(partido.PartidoId, ct);
+                if (tracked is null || tracked.DesignacionesVocalium?.VocalId is not null)
+                    continue;
+
+                if (tracked.DesignacionesVocalium is null)
+                {
+                    await _repository.AddDesignacionAsync(new DesignacionesVocalium
+                    {
+                        PartidoId = tracked.Id,
+                        EquipoResponsableId = asignacion.EquipoResponsableId,
+                        VocalId = vocal.Id,
+                        DesignadoEn = now,
+                        CreadoEn = now,
+                        ActualizadoEn = now,
+                        CreadoPor = actorId,
+                        ActualizadoPor = actorId
+                    }, ct);
+                }
+                else
+                {
+                    tracked.DesignacionesVocalium.EquipoResponsableId = asignacion.EquipoResponsableId;
+                    tracked.DesignacionesVocalium.VocalId = vocal.Id;
+                    tracked.DesignacionesVocalium.DesignadoEn = now;
+                    tracked.DesignacionesVocalium.ActualizadoEn = now;
+                    tracked.DesignacionesVocalium.ActualizadoPor = actorId;
+                }
+
+                hechas++;
+            }
+
+            if (hechas == 0)
+                return OperationResult.Fail(string.Join(" ", avisos));
+
+            await _repository.SaveChangesAsync(ct);
+            var mensaje = $"Se delegaron {hechas} vocalía(s). El vocal es el usuario del equipo visitante del siguiente partido.";
+            if (avisos.Count > 0)
+                mensaje += " " + string.Join(" ", avisos);
+            return OperationResult.Ok(mensaje);
+        }, cancellationToken);
+    }
+
     public Task<OperationResult> DesignarAsync(GuardarDesignacionDto dto, CancellationToken cancellationToken = default)
         => GuardarAsync(dto, esSustitucion: false, cancellationToken);
 
@@ -98,13 +200,6 @@ public sealed class DesignacionVocaliaService : IDesignacionVocaliaService
             if (!detalle.PuedeModificarse)
                 return OperationResult.Fail(detalle.MotivoBloqueo ?? "Esta designación no puede modificarse.");
 
-            if (dto.EquipoResponsableId != partido.EquipoLocalId &&
-                dto.EquipoResponsableId != partido.EquipoVisitanteId)
-            {
-                return OperationResult.Fail(
-                    "El equipo responsable debe ser el local o el visitante del partido.");
-            }
-
             var vocal = await _repository.GetVocalActivoAsync(dto.VocalId, ct);
             if (vocal is null)
             {
@@ -129,6 +224,29 @@ public sealed class DesignacionVocaliaService : IDesignacionVocaliaService
 
             if (esSustitucion && string.IsNullOrWhiteSpace(motivo))
                 return OperationResult.Fail("Indique el motivo de la sustitución del vocal.");
+
+            if (!esSustitucion)
+            {
+                if (partido.Fecha is null)
+                    return OperationResult.Fail("El partido no tiene fecha, así que no se puede calcular el vocal.");
+
+                var dia = await _repository.GetPartidosDelDiaAsync(partido.Fecha.Value, null, ct);
+                var asignacion = ReglasVocaliaEquipo.Resolver(dia).FirstOrDefault(a => a.PartidoId == partido.Id);
+                if (asignacion is null)
+                {
+                    return OperationResult.Fail(
+                        "Ese día no hay otro partido del mismo grupo para tomar el vocal. Sénior A y Sénior B se cubren entre sí. Infantil solo con Infantil y Femenino solo con Femenino.");
+                }
+
+                if (dto.EquipoResponsableId != asignacion.EquipoResponsableId)
+                {
+                    return OperationResult.Fail(
+                        $"La vocalía de este partido corresponde al visitante del siguiente encuentro ({asignacion.EquipoResponsableNombre}).");
+                }
+
+                if (vocal.EquipoId != asignacion.EquipoResponsableId)
+                    return OperationResult.Fail($"El vocal debe ser el usuario de {asignacion.EquipoResponsableNombre}.");
+            }
 
             var now = DateTime.UtcNow;
             var actorId = _currentUser.UserId;
@@ -197,6 +315,43 @@ public sealed class DesignacionVocaliaService : IDesignacionVocaliaService
                 ? $"Sustitución registrada. Nuevo vocal designado: {vocal.Nombres}."
                 : $"Designación actualizada: {vocal.Nombres}.");
         }, cancellationToken);
+    }
+
+    private async Task<PropuestaDesignacionDto> CompletarPropuestaAsync(
+        long partidoId,
+        IReadOnlyList<PartidoVocaliaDia> dia,
+        CancellationToken cancellationToken)
+    {
+        var asignacion = ReglasVocaliaEquipo.Resolver(dia).FirstOrDefault(a => a.PartidoId == partidoId);
+        if (asignacion is null)
+        {
+            return new PropuestaDesignacionDto
+            {
+                Motivo = "Ese día no hay otro partido del mismo grupo para tomar el vocal. Sénior A y Sénior B se cubren entre sí. Infantil solo con Infantil y Femenino solo con Femenino."
+            };
+        }
+
+        var vocales = await _repository.GetVocalesActivosPorEquipoAsync(
+            new[] { asignacion.EquipoResponsableId },
+            cancellationToken);
+        var vocal = vocales.FirstOrDefault();
+        if (vocal is null)
+        {
+            return new PropuestaDesignacionDto
+            {
+                Motivo = $"La vocalía le corresponde a {asignacion.EquipoResponsableNombre} ({asignacion.DescripcionSiguiente}) y ese equipo no tiene un usuario de vocal."
+            };
+        }
+
+        return new PropuestaDesignacionDto
+        {
+            Puede = true,
+            EquipoResponsableId = asignacion.EquipoResponsableId,
+            EquipoResponsableNombre = asignacion.EquipoResponsableNombre,
+            VocalId = vocal.Id,
+            VocalNombre = vocal.Nombres,
+            PartidoSiguiente = asignacion.DescripcionSiguiente
+        };
     }
 
     private static string? NormalizeText(string? value, int maxLength)

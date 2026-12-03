@@ -7,6 +7,9 @@ public interface IVocalRepository
 {
     Task<Vocale?> GetByIdWithUserAsync(long id, CancellationToken cancellationToken = default);
     Task<Vocale?> GetByUsuarioIdAsync(long usuarioId, CancellationToken cancellationToken = default);
+    Task<Vocale?> GetByEquipoIdAsync(long equipoId, CancellationToken cancellationToken = default);
+    Task<Equipo?> GetEquipoActivoAsync(long equipoId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EquipoOpcionVocalDto>> GetEquiposParaVocalAsync(long? equipoActualId, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Vocale> Items, int TotalFiltered, int TotalRegistrados, int TotalActivos, int TotalInactivos)> SearchPagedAsync(
         string? busqueda,
         bool? activo,

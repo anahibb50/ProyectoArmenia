@@ -22,6 +22,8 @@ public partial class LigaArmeniaDbContext : DbContext
 
     public virtual DbSet<CargosPartido> CargosPartidos { get; set; }
 
+    public virtual DbSet<Cancha> Canchas { get; set; }
+
     public virtual DbSet<Categoria> Categorias { get; set; }
 
     public virtual DbSet<DescansosEquipo> DescansosEquipos { get; set; }
@@ -523,6 +525,16 @@ public partial class LigaArmeniaDbContext : DbContext
                 .HasConstraintName("fk_equipos_temporada");
         });
 
+        modelBuilder.Entity<Cancha>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("canchas_pkey");
+            entity.ToTable("canchas", "ldbla");
+            entity.HasIndex(e => e.Codigo, "uq_canchas_codigo").IsUnique();
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Codigo).HasMaxLength(20).HasColumnName("codigo");
+            entity.Property(e => e.Nombre).HasMaxLength(80).HasColumnName("nombre");
+        });
+
         modelBuilder.Entity<Categoria>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("categorias_pkey");
@@ -827,7 +839,7 @@ public partial class LigaArmeniaDbContext : DbContext
 
             entity.HasIndex(e => new { e.EquipoVisitanteId, e.Fecha }, "ix_partidos_visitante");
 
-            entity.HasIndex(e => new { e.Fecha, e.HorarioId }, "uq_partidos_unica_cancha").IsUnique();
+            entity.HasIndex(e => new { e.Fecha, e.HorarioId, e.CanchaId }, "uq_partidos_cancha_horario").IsUnique();
 
             entity.HasIndex(e => e.CategoriaId, "ix_partidos_categoria");
 
@@ -865,6 +877,7 @@ public partial class LigaArmeniaDbContext : DbContext
                 .HasMaxLength(10)
                 .HasColumnName("grupo_fase");
             entity.Property(e => e.HorarioId).HasColumnName("horario_id");
+            entity.Property(e => e.CanchaId).HasColumnName("cancha_id");
             entity.Property(e => e.MotivoResultado).HasColumnName("motivo_resultado");
             entity.Property(e => e.Serie)
                 .HasMaxLength(1)
@@ -890,6 +903,11 @@ public partial class LigaArmeniaDbContext : DbContext
             entity.HasOne(d => d.Horario).WithMany(p => p.Partidos)
                 .HasForeignKey(d => d.HorarioId)
                 .HasConstraintName("fk_partidos_horario");
+
+            entity.HasOne(d => d.Cancha).WithMany(p => p.Partidos)
+                .HasForeignKey(d => d.CanchaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_partidos_cancha");
 
             entity.HasOne(d => d.Temporada).WithMany(p => p.Partidos)
                 .HasForeignKey(d => d.TemporadaId)
@@ -1281,7 +1299,12 @@ public partial class LigaArmeniaDbContext : DbContext
 
             entity.HasIndex(e => e.UsuarioId, "vocales_usuario_id_key").IsUnique();
 
+            entity.HasIndex(e => e.EquipoId, "uq_vocales_equipo")
+                .IsUnique()
+                .HasFilter("equipo_id IS NOT NULL");
+
             entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.EquipoId).HasColumnName("equipo_id");
             entity.Property(e => e.Activo)
                 .HasDefaultValue(true)
                 .HasColumnName("activo");
@@ -1312,6 +1335,10 @@ public partial class LigaArmeniaDbContext : DbContext
             entity.HasOne(d => d.Usuario).WithOne(p => p.VocaleUsuario)
                 .HasForeignKey<Vocale>(d => d.UsuarioId)
                 .HasConstraintName("vocales_usuario_id_fkey");
+
+            entity.HasOne(d => d.Equipo).WithMany()
+                .HasForeignKey(d => d.EquipoId)
+                .HasConstraintName("fk_vocales_equipo");
         });
 
         modelBuilder.Entity<Vocalias>(entity =>

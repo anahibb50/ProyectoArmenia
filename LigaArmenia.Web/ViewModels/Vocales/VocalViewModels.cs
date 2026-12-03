@@ -3,6 +3,14 @@ using LigaArmenia.Application.DTOs.Vocales;
 
 namespace LigaArmenia.Web.ViewModels.Vocales;
 
+public sealed class SelectorEquipoVocalModel
+{
+    public long EquipoId { get; init; }
+    public string SelectId { get; init; } = "EquipoId";
+    public string SelectName { get; init; } = "EquipoId";
+    public IReadOnlyList<EquipoOpcionVocalDto> Equipos { get; init; } = Array.Empty<EquipoOpcionVocalDto>();
+}
+
 public sealed class VocalIndexViewModel
 {
     public string? Busqueda { get; set; }
@@ -35,6 +43,12 @@ public sealed class VocalEditViewModel
     [StringLength(35, ErrorMessage = "El teléfono no puede superar los 35 caracteres.")]
     [Display(Name = "Teléfono (opcional)")]
     public string? Telefono { get; set; }
+
+    [Required(ErrorMessage = "Seleccione el equipo de este vocal.")]
+    [Display(Name = "Equipo")]
+    public long EquipoId { get; set; }
+
+    public IReadOnlyList<EquipoOpcionVocalDto> Equipos { get; set; } = Array.Empty<EquipoOpcionVocalDto>();
 }
 
 public sealed class VocalCreateViewModel
@@ -47,5 +61,10 @@ public sealed class VocalCreateViewModel
     [Display(Name = "Teléfono (opcional)")]
     public string? Telefono { get; set; }
 
+    [Required(ErrorMessage = "Seleccione el equipo de este vocal.")]
+    [Display(Name = "Equipo")]
+    public long EquipoId { get; set; }
+
     public IReadOnlyList<UsuarioElegibleVocalDto> UsuariosElegibles { get; set; } = Array.Empty<UsuarioElegibleVocalDto>();
+    public IReadOnlyList<EquipoOpcionVocalDto> Equipos { get; set; } = Array.Empty<EquipoOpcionVocalDto>();
 }

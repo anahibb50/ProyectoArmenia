@@ -21,8 +21,11 @@ public interface IVocalService
     /// </summary>
     Task<IReadOnlyList<UsuarioElegibleVocalDto>> GetUsuariosElegiblesParaPerfilAsync(CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<EquipoOpcionVocalDto>> GetEquiposParaVocalAsync(long? equipoActualId, CancellationToken cancellationToken = default);
+
     /// <summary>
-    /// Crea el perfil de vocal a partir de un usuario existente con rol VOCAL.
+    /// Crea el perfil de vocal a partir de un usuario existente con rol VOCAL
+    /// y lo deja como el vocal de un equipo.
     /// </summary>
-    Task<OperationResult> CreateFromUsuarioAsync(long usuarioId, string? telefono, CancellationToken cancellationToken = default);
+    Task<OperationResult> CreateFromUsuarioAsync(long usuarioId, long equipoId, string? telefono, CancellationToken cancellationToken = default);
 }

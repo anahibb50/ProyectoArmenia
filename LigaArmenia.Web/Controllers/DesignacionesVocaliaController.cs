@@ -21,8 +21,7 @@ public sealed class DesignacionesVocaliaController : Controller
     [Authorize(Policy = SystemPermissions.PartidosConsultar)]
     public async Task<IActionResult> Index(
         DateOnly? fecha,
-        short? categoriaId,
-        string? serie,
+        string? cancha,
         string? estadoDesignacion,
         int page = 1,
         CancellationToken cancellationToken = default)
@@ -31,21 +30,17 @@ public sealed class DesignacionesVocaliaController : Controller
             new DesignacionFilterDto
             {
                 Fecha = fecha,
-                CategoriaId = categoriaId,
-                Serie = serie,
+                Cancha = cancha,
                 EstadoDesignacion = estadoDesignacion,
                 Page = page,
                 PageSize = 20
             },
             cancellationToken);
 
-        var categorias = await _service.GetCategoriasAsync(cancellationToken);
-
         return View(new DesignacionIndexViewModel
         {
             Fecha = fecha,
-            CategoriaId = categoriaId,
-            Serie = serie,
+            Cancha = cancha,
             EstadoDesignacion = estadoDesignacion,
             Page = result.Page,
             PageSize = result.PageSize,
@@ -54,8 +49,7 @@ public sealed class DesignacionesVocaliaController : Controller
             TotalSinDesignar = result.TotalSinDesignar,
             TotalDesignados = result.TotalDesignados,
             TotalSustituidos = result.TotalSustituidos,
-            Items = result.Items,
-            Categorias = categorias
+            Items = result.Items
         });
     }
 
@@ -82,14 +76,15 @@ public sealed class DesignacionesVocaliaController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var vocales = await _service.GetVocalesDisponiblesAsync(cancellationToken);
+        var propuesta = await _service.ProponerAsync(partidoId, cancellationToken);
         return View(new DesignarVocalViewModel
         {
             PartidoId = partidoId,
-            EquipoResponsableId = detalle.EquipoResponsableId ?? detalle.EquipoLocalId,
+            EquipoResponsableId = propuesta.EquipoResponsableId,
+            VocalId = propuesta.VocalId,
             Observaciones = detalle.Observaciones,
             Detalle = detalle,
-            Vocales = vocales
+            Propuesta = propuesta
         });
     }
 
@@ -99,9 +94,8 @@ public sealed class DesignacionesVocaliaController : Controller
     public async Task<IActionResult> Designar(DesignarVocalViewModel model, CancellationToken cancellationToken = default)
     {
         var detalle = await _service.GetDetalleAsync(model.PartidoId, cancellationToken);
-        var vocales = await _service.GetVocalesDisponiblesAsync(cancellationToken);
         model.Detalle = detalle;
-        model.Vocales = vocales;
+        model.Propuesta = await _service.ProponerAsync(model.PartidoId, cancellationToken);
 
         if (detalle is null)
         {
@@ -131,6 +125,35 @@ public sealed class DesignacionesVocaliaController : Controller
 
         TempData["SuccessMessage"] = result.Message;
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [Authorize(Policy = SystemPermissions.PartidosGestionar)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delegar(
+        DateOnly? fecha,
+        string? cancha,
+        string? estadoDesignacion,
+        CancellationToken cancellationToken = default)
+    {
+        if (fecha is null)
+        {
+            TempData["ErrorMessage"] = "Elige la fecha del día que quieres delegar.";
+            return RedirectToAction(nameof(Index), new { cancha, estadoDesignacion });
+        }
+
+        var result = await _service.DelegarDiaAsync(fecha.Value, cancha, cancellationToken);
+        if (!result.Succeeded)
+            TempData["ErrorMessage"] = result.Message ?? "No se pudieron delegar las vocalías.";
+        else
+            TempData["SuccessMessage"] = result.Message;
+
+        return RedirectToAction(nameof(Index), new
+        {
+            fecha = fecha.Value.ToString("yyyy-MM-dd"),
+            cancha,
+            estadoDesignacion
+        });
     }
 
     [HttpGet]

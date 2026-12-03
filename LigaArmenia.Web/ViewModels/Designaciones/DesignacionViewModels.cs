@@ -8,8 +8,7 @@ namespace LigaArmenia.Web.ViewModels.Designaciones;
 public sealed class DesignacionIndexViewModel
 {
     public DateOnly? Fecha { get; set; }
-    public short? CategoriaId { get; set; }
-    public string? Serie { get; set; }
+    public string? Cancha { get; set; }
     public string? EstadoDesignacion { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
@@ -19,7 +18,6 @@ public sealed class DesignacionIndexViewModel
     public int TotalDesignados { get; set; }
     public int TotalSustituidos { get; set; }
     public IReadOnlyList<DesignacionPartidoListItemDto> Items { get; set; } = Array.Empty<DesignacionPartidoListItemDto>();
-    public IReadOnlyList<CategoriaOpcionDto> Categorias { get; set; } = Array.Empty<CategoriaOpcionDto>();
 }
 
 public sealed class DesignarVocalViewModel
@@ -39,6 +37,7 @@ public sealed class DesignarVocalViewModel
     public string? Observaciones { get; set; }
 
     public DesignacionDetalleDto? Detalle { get; set; }
+    public PropuestaDesignacionDto? Propuesta { get; set; }
     public IReadOnlyList<VocalDisponibleDto> Vocales { get; set; } = Array.Empty<VocalDisponibleDto>();
 
     public IEnumerable<SelectListItem> EquiposParticipantes

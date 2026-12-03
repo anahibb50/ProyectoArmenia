@@ -11,7 +11,8 @@ public sealed record TurnoCompetencia(short Id, TimeOnly Inicio, TimeOnly Fin)
 
 public sealed record PartidoCompetencia(long Id, short CategoriaId, short Etapa, string Fase, string? Grupo,
     DateOnly? Fecha, TurnoCompetencia? Turno, long LocalId, string Local, long VisitanteId, string Visitante,
-    string Estado, short? GolesLocal, short? GolesVisitante, bool Editable, bool EquiposEditables, bool TieneVocalia);
+    string Estado, short? GolesLocal, short? GolesVisitante, bool Editable, bool EquiposEditables, bool TieneVocalia,
+    string Cancha);
 
 public sealed record PosicionCompetencia(string Equipo, string Fase, string? Grupo, long Pj,
     long Pg, long Pe, long Pp, long Gf, long Gc, long Dg, long Pts);

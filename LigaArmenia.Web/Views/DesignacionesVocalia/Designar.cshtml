@@ -9,7 +9,7 @@
         <span class="la-page-eyebrow">Designación de vocales</span>
         <h1 class="la-page-title">Designar vocal</h1>
         <p class="la-page-description">
-            Selecciona el equipo responsable de la vocalía y el vocal que atenderá el encuentro.
+            La vocalía la hace el usuario del equipo visitante del siguiente partido del mismo grupo.
         </p>
     </div>
     <a asp-action="Index" class="la-btn la-btn-secondary">Volver al listado</a>
@@ -27,11 +27,9 @@
 </div>
 
 <div class="la-card">
-    @if (Model.Vocales.Count == 0)
+    @if (Model.Propuesta is null || !Model.Propuesta.Puede)
     {
-        <p class="mb-3">
-            No hay vocales activos disponibles. Registra o activa un perfil de vocal antes de designar.
-        </p>
+        <p class="mb-3">@(Model.Propuesta?.Motivo ?? "No se pudo calcular el vocal de este partido.")</p>
         <a asp-controller="Vocales" asp-action="Index" class="la-btn la-btn-primary">Ir a Gestión de Vocales</a>
     }
     else
@@ -39,26 +37,17 @@
         <form asp-action="Designar" method="post">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="PartidoId" />
+            <input type="hidden" asp-for="EquipoResponsableId" />
+            <input type="hidden" asp-for="VocalId" />
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-            <div class="mb-3">
-                <label asp-for="EquipoResponsableId" class="la-form-label"></label>
-                <select asp-for="EquipoResponsableId" asp-items="Model.EquiposParticipantes" class="la-form-select"></select>
-                <span asp-validation-for="EquipoResponsableId" class="text-danger"></span>
-                <div class="form-text">Solo puedes elegir entre los dos equipos del partido.</div>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="VocalId" class="la-form-label"></label>
-                <select asp-for="VocalId" class="la-form-select">
-                    <option value="">Seleccione un vocal activo…</option>
-                    @foreach (var v in Model.Vocales)
-                    {
-                        <option value="@v.Id" selected="@(Model.VocalId == v.Id)">@v.Nombres</option>
-                    }
-                </select>
-                <span asp-validation-for="VocalId" class="text-danger"></span>
-            </div>
+            <p class="mb-2">
+                El siguiente partido es <strong>@Model.Propuesta.PartidoSiguiente</strong>.
+            </p>
+            <p class="mb-4">
+                La vocalía la hace <strong>@Model.Propuesta.EquipoResponsableNombre</strong>,
+                con el usuario <strong>@Model.Propuesta.VocalNombre</strong>.
+            </p>
 
             <div class="mb-4">
                 <label asp-for="Observaciones" class="la-form-label"></label>

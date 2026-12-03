@@ -7,6 +7,8 @@ public partial class Vocale
 {
     public long? UsuarioId { get; set; }
 
+    public long? EquipoId { get; set; }
+
     public long Id { get; set; }
 
     public string Nombres { get; set; } = null!;
@@ -34,4 +36,6 @@ public partial class Vocale
     public virtual ICollection<DesignacionesVocalium> DesignacionesVocalia { get; set; } = new List<DesignacionesVocalium>();
 
     public virtual Usuario? Usuario { get; set; }
+
+    public virtual Equipo? Equipo { get; set; }
 }

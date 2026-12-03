@@ -18,7 +18,7 @@
         <span class="la-page-eyebrow">Seguridad · Operación de Campo</span>
         <h1 class="la-page-title">Gestión de Vocales</h1>
         <p class="la-page-description">
-            Administra los perfiles operativos de los vocales registrados, su disponibilidad para designaciones y sus datos de contacto.
+            Cada equipo tiene un usuario de vocal. Ese usuario hace la vocalía del partido anterior cuando su equipo juega de visita.
         </p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
@@ -114,6 +114,7 @@ else
             <thead>
                 <tr>
                     <th>Vocal</th>
+                    <th>Equipo</th>
                     <th>Teléfono</th>
                     <th>Estado</th>
                     <th>Fecha de registro</th>
@@ -143,6 +144,7 @@ else
                                 </div>
                             }
                         </td>
+                        <td>@vocal.EquipoEtiqueta</td>
                         <td style="color: var(--la-text-secondary); white-space: nowrap;">
                             @(string.IsNullOrWhiteSpace(vocal.Telefono) ? "No registrado" : vocal.Telefono)
                         </td>

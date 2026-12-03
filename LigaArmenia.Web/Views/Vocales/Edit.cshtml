@@ -14,7 +14,7 @@
         <span class="la-page-eyebrow">Vocales · Edición</span>
         <h1 class="la-page-title">Editar Perfil de Vocal</h1>
         <p class="la-page-description">
-            Actualiza los nombres completos y el teléfono del vocal. Los cambios de nombre se sincronizan automáticamente con su cuenta de usuario.
+            El vocal queda ligado a un equipo. Ese usuario cubre la vocalía cuando a su equipo le toca.
         </p>
     </div>
     <a asp-action="Index" class="la-btn la-btn-secondary">Volver al listado</a>
@@ -70,6 +70,11 @@
                 <label asp-for="Nombres" class="la-form-label"></label>
                 <input asp-for="Nombres" class="la-form-control" maxlength="180" />
                 <span asp-validation-for="Nombres" class="la-validation-error"></span>
+            </div>
+
+            <div class="col-12">
+                <partial name="_SelectorEquipo" model="new LigaArmenia.Web.ViewModels.Vocales.SelectorEquipoVocalModel { EquipoId = Model.EquipoId, Equipos = Model.Equipos }" />
+                <span asp-validation-for="EquipoId" class="la-validation-error"></span>
             </div>
 
             <div class="col-md-6">

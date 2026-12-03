@@ -1,5 +1,6 @@
 using LigaArmenia.Application.DTOs.Designaciones;
 using LigaArmenia.Application.Interfaces.Repositories;
+using LigaArmenia.Domain.Rules;
 using LigaArmenia.Domain.Constants;
 using LigaArmenia.Domain.Entities;
 using LigaArmenia.Infrastructure.Data;
@@ -35,6 +36,7 @@ public sealed class DesignacionVocaliaRepository : IDesignacionVocaliaRepository
         var query = _db.Partidos
             .AsNoTracking()
             .Include(p => p.Categoria)
+            .Include(p => p.Cancha)
             .Include(p => p.Horario)
             .Include(p => p.Equipo)
             .Include(p => p.EquipoNavigation)
@@ -49,13 +51,10 @@ public sealed class DesignacionVocaliaRepository : IDesignacionVocaliaRepository
         if (filter.Fecha.HasValue)
             query = query.Where(p => p.Fecha == filter.Fecha.Value);
 
-        if (filter.CategoriaId.HasValue)
-            query = query.Where(p => p.CategoriaId == filter.CategoriaId.Value);
-
-        if (!string.IsNullOrWhiteSpace(filter.Serie))
+        if (!string.IsNullOrWhiteSpace(filter.Cancha))
         {
-            var serie = filter.Serie.Trim().ToUpperInvariant()[0];
-            query = query.Where(p => p.Serie == serie);
+            var cancha = filter.Cancha.Trim().ToUpperInvariant();
+            query = query.Where(p => p.Cancha.Codigo == cancha);
         }
 
         // Conteos globales bajo los filtros de fecha/categoría/serie (sin estado designación)
@@ -98,7 +97,7 @@ public sealed class DesignacionVocaliaRepository : IDesignacionVocaliaRepository
         var safePage = Math.Clamp(page, 1, totalPages);
 
         var partidos = await query
-            .OrderByDescending(p => p.Fecha)
+            .OrderBy(p => p.Fecha)
             .ThenBy(p => p.Horario != null ? p.Horario.HoraInicio : TimeOnly.MinValue)
             .ThenBy(p => p.Id)
             .Skip((safePage - 1) * pageSize)
@@ -208,6 +207,69 @@ public sealed class DesignacionVocaliaRepository : IDesignacionVocaliaRepository
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<PartidoVocaliaDia>> GetPartidosDelDiaAsync(
+        DateOnly fecha,
+        string? canchaCodigo,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _db.Partidos
+            .AsNoTracking()
+            .Include(p => p.Categoria)
+            .Include(p => p.Cancha)
+            .Include(p => p.Horario)
+            .Include(p => p.Equipo)
+            .Include(p => p.EquipoNavigation)
+            .Include(p => p.DesignacionesVocalium)
+            .Include(p => p.Vocalias)
+            .Where(p => p.Fecha == fecha);
+
+        if (!string.IsNullOrWhiteSpace(canchaCodigo))
+        {
+            var codigo = canchaCodigo.Trim().ToUpperInvariant();
+            query = query.Where(p => p.Cancha.Codigo == codigo);
+        }
+
+        var partidos = await query.ToListAsync(cancellationToken);
+        return partidos.Select(p =>
+        {
+            var (puede, _) = CanModify(p);
+            return new PartidoVocaliaDia(
+                p.Id,
+                p.Categoria.Codigo,
+                p.Horario?.HoraInicio ?? TimeOnly.MinValue,
+                p.EquipoLocalId,
+                p.Equipo.Nombre,
+                p.EquipoVisitanteId,
+                p.EquipoNavigation.Nombre,
+                p.DesignacionesVocalium?.VocalId is not null,
+                puede);
+        }).ToList();
+    }
+
+    public async Task<IReadOnlyList<Vocale>> GetVocalesActivosPorEquipoAsync(
+        IReadOnlyCollection<long> equipoIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (equipoIds.Count == 0)
+            return Array.Empty<Vocale>();
+
+        var vocalRole = SystemRoles.Vocal.ToUpperInvariant();
+        var ids = equipoIds.Distinct().ToArray();
+        return await _db.Vocales
+            .AsNoTracking()
+            .Include(v => v.Usuario)!
+                .ThenInclude(u => u!.UsuariosRoleUsuarios)
+                    .ThenInclude(ur => ur.Rol)
+            .Where(v =>
+                v.EquipoId != null &&
+                ids.Contains(v.EquipoId.Value) &&
+                v.Activo &&
+                v.Usuario != null &&
+                v.Usuario.Activo &&
+                v.Usuario.UsuariosRoleUsuarios.Any(ur => ur.Rol.Nombre.ToUpper() == vocalRole))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<CategoriaOpcionDto>> GetCategoriasAsync(CancellationToken cancellationToken = default)
     {
         return await _db.Categorias
@@ -248,6 +310,7 @@ public sealed class DesignacionVocaliaRepository : IDesignacionVocaliaRepository
             PartidoId = p.Id,
             Fecha = p.Fecha,
             HoraInicio = p.Horario?.HoraInicio.ToString("HH:mm") ?? "—",
+            CanchaNombre = p.Cancha.Nombre,
             CategoriaNombre = p.Categoria.Nombre,
             CategoriaId = p.CategoriaId,
             Serie = p.Serie?.ToString(),

@@ -3,6 +3,7 @@ namespace LigaArmenia.Application.DTOs.Designaciones;
 public sealed class DesignacionFilterDto
 {
     public DateOnly? Fecha { get; set; }
+    public string? Cancha { get; set; }
     public short? CategoriaId { get; set; }
     public string? Serie { get; set; }
     public string? EstadoDesignacion { get; set; }
@@ -37,6 +38,7 @@ public sealed class DesignacionPartidoListItemDto
     public long PartidoId { get; init; }
     public DateOnly? Fecha { get; init; }
     public string HoraInicio { get; init; } = "—";
+    public string CanchaNombre { get; init; } = string.Empty;
     public string CategoriaNombre { get; init; } = string.Empty;
     public short CategoriaId { get; init; }
     public string? Serie { get; init; }
@@ -103,6 +105,17 @@ public sealed class CambioDesignacionItemDto
     public string? EquipoNuevo { get; init; }
     public string Motivo { get; init; } = string.Empty;
     public string? CambiadoPor { get; init; }
+}
+
+public sealed class PropuestaDesignacionDto
+{
+    public bool Puede { get; init; }
+    public string? Motivo { get; init; }
+    public long EquipoResponsableId { get; init; }
+    public string EquipoResponsableNombre { get; init; } = string.Empty;
+    public long VocalId { get; init; }
+    public string VocalNombre { get; init; } = string.Empty;
+    public string PartidoSiguiente { get; init; } = string.Empty;
 }
 
 public sealed class GuardarDesignacionDto

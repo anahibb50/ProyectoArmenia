@@ -31,11 +31,8 @@
         <input type="hidden" asp-for="PartidoId" />
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-        <div class="mb-3">
-            <label asp-for="EquipoResponsableId" class="la-form-label"></label>
-            <select asp-for="EquipoResponsableId" asp-items="Model.EquiposParticipantes" class="la-form-select"></select>
-            <span asp-validation-for="EquipoResponsableId" class="text-danger"></span>
-        </div>
+        <input type="hidden" asp-for="EquipoResponsableId" />
+        <p class="mb-3">El equipo responsable se mantiene: <strong>@(d.EquipoResponsableNombre ?? "—")</strong>.</p>
 
         <div class="mb-3">
             <label asp-for="VocalId" class="la-form-label"></label>

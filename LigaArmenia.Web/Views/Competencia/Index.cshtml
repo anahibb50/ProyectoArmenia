@@ -59,7 +59,12 @@
                         }
                     </div>
                 </fieldset>
-                <p class="small">Se usarán los turnos activos de sábado y domingo entre 08:00 y 18:00, con descanso cada tercer fin de semana.</p>
+                <p class="small">
+                    @(categoria.Nombre is "Sénior A" or "Sénior B"
+                        ? "Cancha sénior: el sábado Sénior A juega a las 08:00 y Sénior B a las 10:00."
+                        : "Cancha infantil y femenino: el sábado Infantil juega a las 08:00 y Femenino a las 10:00.")
+                    Después se turnan el resto del fin de semana. La otra cancha puede usar la misma hora. Cada equipo juega dos fines de semana y descansa el tercero. Usa el mismo sábado inicial en las dos categorías de la cancha.
+                </p>
                 <button type="submit" class="la-btn la-btn-primary">Generar calendario</button>
             }
             else
@@ -78,12 +83,13 @@ else
 {
     <div class="table-responsive">
         <table class="table la-table">
-            <thead><tr><th>Fecha</th><th>Horario</th><th>Local</th><th>Visitante</th><th>Fase</th><th>Estado</th><th>Acción</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Cancha</th><th>Horario</th><th>Local</th><th>Visitante</th><th>Fase</th><th>Estado</th><th>Acción</th></tr></thead>
             <tbody>
                 @foreach (var p in Model.Partidos)
                 {
                     <tr>
                         <td>@(p.Fecha?.ToString("dd/MM/yyyy") ?? "Por confirmar")</td>
+                        <td>@p.Cancha</td>
                         <td>@(p.Turno?.Nombre ?? "—")</td>
                         <td>@p.Local</td><td>@p.Visitante</td>
                         <td>@p.Fase.Replace('_', ' ') @(p.Grupo is { } grupo ? $"· {grupo}" : null)</td>

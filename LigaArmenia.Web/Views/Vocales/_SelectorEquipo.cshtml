@@ -1,0 +1,118 @@
+@model LigaArmenia.Web.ViewModels.Vocales.SelectorEquipoVocalModel
+@using System.Text.Json
+@{
+    var categorias = new (string Codigo, string Nombre)[]
+    {
+        ("SENIOR_A", "Sénior A"),
+        ("SENIOR_B", "Sénior B"),
+        ("INFANTIL", "Infantil"),
+        ("FEMENINO", "Femenino")
+    };
+    var seleccionado = Model.Equipos.FirstOrDefault(e => e.Id == Model.EquipoId);
+    var codigoInicial = seleccionado?.CodigoCategoria
+        ?? categorias.FirstOrDefault(c => Model.Equipos.Any(e => e.CodigoCategoria == c.Codigo)).Codigo
+        ?? "SENIOR_A";
+    var equiposJson = JsonSerializer.Serialize(Model.Equipos.Select(e => new
+    {
+        id = e.Id,
+        codigo = e.CodigoCategoria,
+        nombre = e.Nombre,
+        temporada = e.Temporada
+    }));
+}
+
+<div class="selector-equipo-vocal">
+<div class="mb-2">
+    <span class="la-form-label d-block">Categoría</span>
+    <div class="d-flex flex-wrap gap-2" data-filtro-categoria>
+        @foreach (var categoria in categorias)
+        {
+            var cantidad = Model.Equipos.Count(e => e.CodigoCategoria == categoria.Codigo);
+            var activa = categoria.Codigo == codigoInicial;
+            <button type="button"
+                    class="la-btn la-btn-sm @(activa ? "la-btn-primary" : "la-btn-secondary")"
+                    data-codigo="@categoria.Codigo"
+                    @(cantidad == 0 ? "disabled" : null)>
+                @categoria.Nombre · @cantidad
+            </button>
+        }
+    </div>
+    <div class="la-form-hint mt-2" data-ayuda-categoria>Elige la categoría y después el equipo.</div>
+</div>
+
+<label class="la-form-label" for="@Model.SelectId">Equipo</label>
+<input type="search"
+       class="la-form-control mb-2"
+       data-buscar-equipo
+       placeholder="Buscar equipo en esta categoría"
+       autocomplete="off" />
+<select id="@Model.SelectId" name="@Model.SelectName" class="la-form-select" data-equipo-vocal>
+    <option value="">Seleccione un equipo…</option>
+</select>
+
+<script>
+    (() => {
+        const equipos = @Html.Raw(equiposJson);
+        const raiz = document.currentScript.parentElement;
+        const select = raiz.querySelector("[data-equipo-vocal]");
+        const buscar = raiz.querySelector("[data-buscar-equipo]");
+        const ayuda = raiz.querySelector("[data-ayuda-categoria]");
+        const botones = [...raiz.querySelectorAll("[data-codigo]")];
+        let elegido = "@(Model.EquipoId > 0 ? Model.EquipoId.ToString() : "")";
+        const nombres = {
+            SENIOR_A: "Sénior A",
+            SENIOR_B: "Sénior B",
+            INFANTIL: "Infantil",
+            FEMENINO: "Femenino"
+        };
+        let codigo = "@codigoInicial";
+
+        function pintar() {
+            const texto = (buscar.value || "").trim().toLowerCase();
+            const lista = equipos.filter(e => e.codigo === codigo && e.nombre.toLowerCase().includes(texto));
+            const valor = select.value || elegido;
+            select.replaceChildren();
+            const vacio = document.createElement("option");
+            vacio.value = "";
+            vacio.textContent = lista.length === 0
+                ? "No hay equipos libres en esta categoría"
+                : "Seleccione un equipo…";
+            select.appendChild(vacio);
+            for (const equipo of lista) {
+                const opcion = document.createElement("option");
+                opcion.value = String(equipo.id);
+                const temporadas = new Set(equipos.filter(e => e.codigo === codigo).map(e => e.temporada));
+                opcion.textContent = temporadas.size > 1
+                    ? equipo.nombre + " · " + equipo.temporada
+                    : equipo.nombre;
+                if (valor && String(equipo.id) === valor) {
+                    opcion.selected = true;
+                    elegido = valor;
+                }
+                select.appendChild(opcion);
+            }
+            ayuda.textContent = lista.length === 0
+                ? nombres[codigo] + ": todos sus equipos ya tienen vocal, o el nombre no coincide."
+                : nombres[codigo] + ": " + lista.length + (lista.length === 1 ? " equipo." : " equipos.");
+        }
+
+        for (const boton of botones) {
+            boton.addEventListener("click", () => {
+                codigo = boton.dataset.codigo;
+                buscar.value = "";
+                elegido = "";
+                select.value = "";
+                for (const otro of botones) {
+                    const activo = otro === boton;
+                    otro.classList.toggle("la-btn-primary", activo);
+                    otro.classList.toggle("la-btn-secondary", !activo);
+                }
+                pintar();
+            });
+        }
+
+        buscar.addEventListener("input", pintar);
+        pintar();
+    })();
+</script>
+</div>

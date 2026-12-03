@@ -43,6 +43,8 @@ public sealed class VocalService : IVocalService
             Nombres = v.Nombres,
             Correo = v.Usuario?.Correo,
             Telefono = v.Telefono,
+            EquipoId = v.EquipoId,
+            EquipoEtiqueta = EtiquetaEquipo(v.Equipo),
             Activo = v.Activo,
             UsuarioActivo = v.Usuario?.Activo == true,
             TieneRolVocal = v.Usuario?.UsuariosRoleUsuarios.Any(ur =>
@@ -79,6 +81,8 @@ public sealed class VocalService : IVocalService
             Nombres = vocal.Nombres,
             Correo = vocal.Usuario?.Correo,
             Telefono = vocal.Telefono,
+            EquipoId = vocal.EquipoId,
+            EquipoEtiqueta = EtiquetaEquipo(vocal.Equipo),
             Activo = vocal.Activo,
             UsuarioActivo = vocal.Usuario?.Activo == true,
             TieneRolVocal = vocal.Usuario?.UsuariosRoleUsuarios.Any(ur =>
@@ -102,16 +106,24 @@ public sealed class VocalService : IVocalService
         if (telefono is not null && telefono.Length > 35)
             return OperationResult.Fail("El teléfono no puede superar los 35 caracteres.");
 
+        if (dto.EquipoId <= 0)
+            return OperationResult.Fail("Seleccione el equipo de este vocal.");
+
         return await _transactionRunner.ExecuteAsync(async ct =>
         {
             var vocal = await _vocalRepository.GetByIdWithUserAsync(dto.Id, ct);
             if (vocal is null)
                 return OperationResult.Fail("El perfil de vocal solicitado no existe.");
 
+            var equipo = await ValidarEquipoLibreAsync(dto.EquipoId, vocal.Id, ct);
+            if (!equipo.Succeeded)
+                return equipo;
+
             var now = DateTime.UtcNow;
             var actorId = _currentUser.UserId;
 
             vocal.Nombres = nombres;
+            vocal.EquipoId = dto.EquipoId;
             vocal.Telefono = telefono;
             vocal.ActualizadoEn = now;
             vocal.ActualizadoPor = actorId;
@@ -202,14 +214,23 @@ public sealed class VocalService : IVocalService
         CancellationToken cancellationToken = default)
         => _vocalRepository.GetUsuariosElegiblesParaPerfilAsync(cancellationToken);
 
+    public Task<IReadOnlyList<EquipoOpcionVocalDto>> GetEquiposParaVocalAsync(
+        long? equipoActualId,
+        CancellationToken cancellationToken = default)
+        => _vocalRepository.GetEquiposParaVocalAsync(equipoActualId, cancellationToken);
+
     public async Task<OperationResult> CreateFromUsuarioAsync(
         long usuarioId,
+        long equipoId,
         string? telefono,
         CancellationToken cancellationToken = default)
     {
         var phone = NormalizePhone(telefono);
         if (phone is not null && phone.Length > 35)
             return OperationResult.Fail("El teléfono no puede superar los 35 caracteres.");
+
+        if (equipoId <= 0)
+            return OperationResult.Fail("Seleccione el equipo de este vocal.");
 
         return await _transactionRunner.ExecuteAsync(async ct =>
         {
@@ -224,11 +245,16 @@ public sealed class VocalService : IVocalService
                     "El usuario no existe, está inactivo o no tiene el rol VOCAL asignado.");
             }
 
+            var equipo = await ValidarEquipoLibreAsync(equipoId, vocalActualId: null, ct);
+            if (!equipo.Succeeded)
+                return equipo;
+
             var now = DateTime.UtcNow;
             var actorId = _currentUser.UserId;
             await _vocalRepository.AddAsync(new Vocale
             {
                 UsuarioId = usuario.Id,
+                EquipoId = equipoId,
                 Nombres = usuario.Nombres,
                 Telefono = phone,
                 Activo = true,
@@ -243,6 +269,35 @@ public sealed class VocalService : IVocalService
 
             return OperationResult.Ok($"Perfil de vocal creado para {usuario.Nombres}.");
         }, cancellationToken);
+    }
+
+    private async Task<OperationResult> ValidarEquipoLibreAsync(
+        long equipoId,
+        long? vocalActualId,
+        CancellationToken cancellationToken)
+    {
+        var equipo = await _vocalRepository.GetEquipoActivoAsync(equipoId, cancellationToken);
+        if (equipo is null)
+            return OperationResult.Fail("El equipo seleccionado no existe o está inactivo.");
+
+        var ocupado = await _vocalRepository.GetByEquipoIdAsync(equipoId, cancellationToken);
+        if (ocupado is not null && ocupado.Id != vocalActualId)
+            return OperationResult.Fail($"El equipo {equipo.Nombre} ya tiene un vocal: {ocupado.Nombres}.");
+
+        return OperationResult.Ok();
+    }
+
+    private static string EtiquetaEquipo(Equipo? equipo)
+    {
+        if (equipo is null)
+            return "Sin equipo";
+
+        var categoria = equipo.Categoria?.Nombre;
+        var temporada = equipo.Temporada?.Nombre;
+        if (string.IsNullOrWhiteSpace(categoria))
+            return equipo.Nombre;
+
+        return $"{equipo.Nombre} · {categoria} · {temporada}";
     }
 
     private static string? NormalizePhone(string? phone)

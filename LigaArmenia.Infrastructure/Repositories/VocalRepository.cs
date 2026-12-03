@@ -31,6 +31,10 @@ public sealed class VocalRepository : IVocalRepository
             .Include(v => v.Usuario)
                 .ThenInclude(u => u!.UsuariosRoleUsuarios)
                     .ThenInclude(ur => ur.Rol)
+            .Include(v => v.Equipo)
+                .ThenInclude(e => e!.Categoria)
+            .Include(v => v.Equipo)
+                .ThenInclude(e => e!.Temporada)
             .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
     }
 
@@ -38,6 +42,59 @@ public sealed class VocalRepository : IVocalRepository
     {
         return _dbContext.Vocales
             .FirstOrDefaultAsync(v => v.UsuarioId == usuarioId, cancellationToken);
+    }
+
+    public Task<Vocale?> GetByEquipoIdAsync(long equipoId, CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Vocales
+            .FirstOrDefaultAsync(v => v.EquipoId == equipoId, cancellationToken);
+    }
+
+    public Task<Equipo?> GetEquipoActivoAsync(long equipoId, CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Equipos
+            .Include(e => e.Categoria)
+            .Include(e => e.Temporada)
+            .FirstOrDefaultAsync(e => e.Id == equipoId && e.Activo, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<EquipoOpcionVocalDto>> GetEquiposParaVocalAsync(
+        long? equipoActualId,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbContext.Equipos
+            .AsNoTracking()
+            .Where(e => e.Activo);
+
+        if (equipoActualId is long actual)
+        {
+            query = query.Where(e =>
+                e.Id == actual || !_dbContext.Vocales.Any(v => v.EquipoId == e.Id));
+        }
+        else
+        {
+            query = query.Where(e => !_dbContext.Vocales.Any(v => v.EquipoId == e.Id));
+        }
+
+        var equipos = await query
+            .OrderBy(e => e.Temporada.Nombre)
+            .ThenBy(e => e.Nombre)
+            .Select(e => new EquipoOpcionVocalDto
+            {
+                Id = e.Id,
+                Nombre = e.Nombre,
+                CodigoCategoria = e.Categoria.Codigo,
+                NombreCategoria = e.Categoria.Nombre,
+                Temporada = e.Temporada.Nombre,
+                Etiqueta = e.Nombre + " · " + e.Categoria.Nombre + " · " + e.Temporada.Nombre
+            })
+            .ToListAsync(cancellationToken);
+
+        return equipos
+            .OrderBy(e => OrdenCategoria(e.CodigoCategoria))
+            .ThenBy(e => e.Temporada)
+            .ThenBy(e => e.Nombre)
+            .ToList();
     }
 
     public async Task<(IReadOnlyList<Vocale> Items, int TotalFiltered, int TotalRegistrados, int TotalActivos, int TotalInactivos)> SearchPagedAsync(
@@ -56,6 +113,10 @@ public sealed class VocalRepository : IVocalRepository
             .Include(v => v.Usuario)
                 .ThenInclude(u => u!.UsuariosRoleUsuarios)
                     .ThenInclude(ur => ur.Rol)
+            .Include(v => v.Equipo)
+                .ThenInclude(e => e!.Categoria)
+            .Include(v => v.Equipo)
+                .ThenInclude(e => e!.Temporada)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(busqueda))
@@ -103,7 +164,7 @@ public sealed class VocalRepository : IVocalRepository
             .Select(v => new VocalDisponibleDto
             {
                 Id = v.Id,
-                Nombres = v.Nombres
+                Nombres = v.Equipo != null ? v.Nombres + " · " + v.Equipo.Nombre : v.Nombres
             })
             .ToListAsync(cancellationToken);
     }
@@ -153,6 +214,15 @@ public sealed class VocalRepository : IVocalRepository
                 !ClosedMatchStates.Contains(d.Partido.Estado.ToUpper()))
             .CountAsync(cancellationToken);
     }
+
+    private static int OrdenCategoria(string codigo) => codigo.ToUpperInvariant() switch
+    {
+        "SENIOR_A" => 0,
+        "SENIOR_B" => 1,
+        "INFANTIL" => 2,
+        "FEMENINO" => 3,
+        _ => 9
+    };
 
     public async Task AddAsync(Vocale vocal, CancellationToken cancellationToken = default)
     {
