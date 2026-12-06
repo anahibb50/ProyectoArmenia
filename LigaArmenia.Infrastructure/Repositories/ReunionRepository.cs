@@ -192,8 +192,22 @@ public sealed class ReunionRepository(LigaArmeniaDbContext db, ControlSuspension
                     TipoResultado = tipo, Fundamento = dto.Fundamento, RevisadaEn = now, CreadoEn = now,
                     ActualizadoEn = now, CreadoPor = actorId, ActualizadoPor = actorId };
                 db.RevisionesVocalia.Add(revision);
-                try { await db.SaveChangesAsync(ct); }
-                finally { db.Entry(revision).State = EntityState.Detached; }
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                }
+                catch (DbUpdateException ex) when (ex.InnerException is PostgresException pg &&
+                    pg.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+                {
+                    db.Entry(revision).State = EntityState.Detached;
+                    return OperationResult.Fail(
+                        "No se pudo registrar la revisión: el acta técnica seleccionada no es válida o no existe. Actualice la página e intente nuevamente.");
+                }
+                finally
+                {
+                    if (db.Entry(revision).State != EntityState.Detached)
+                        db.Entry(revision).State = EntityState.Detached;
+                }
             }
             if (aprobar && partidoJugado)
             {

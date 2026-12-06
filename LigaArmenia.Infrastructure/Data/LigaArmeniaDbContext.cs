@@ -1062,6 +1062,12 @@ public partial class LigaArmeniaDbContext : DbContext
                 .HasForeignKey(d => d.VocaliaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_revision_vocalia");
+
+            entity.HasOne<Reunione>()
+                .WithMany()
+                .HasForeignKey(d => d.ReunionId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_revision_reunion");
         });
 
         modelBuilder.Entity<Role>(entity =>

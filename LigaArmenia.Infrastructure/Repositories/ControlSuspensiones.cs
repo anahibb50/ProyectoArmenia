@@ -29,20 +29,52 @@ public sealed class ControlSuspensiones(LigaArmeniaDbContext db) : IConsultaSusp
         if (inicio is not DateTime fecha)
             return q.Where(s => s.Estado == SancionEstados.Activa && s.PartidosImpuestos > s.PartidosSancionCumplidos.Count);
 
+        // Subconsulta correlacionada explícita (sin navegación Partido.Vocalias en el Count filtrado):
+        // EF Core no traduce de forma fiable Count(c => c.Partido.Vocalias...) al componer joins.
         return q.Where(s => (s.Estado == SancionEstados.Activa || s.Estado == SancionEstados.Cumplida)
             && s.ResueltaEn != null && s.ResueltaEn <= fecha
-            && s.PartidosImpuestos > s.PartidosSancionCumplidos.Count(c => c.Partido.Vocalias != null
-                && c.Partido.Vocalias.InicioReal != null && c.Partido.Vocalias.InicioReal < fecha));
+            && s.PartidosImpuestos > db.PartidosSancionCumplidos.Count(c =>
+                c.SancionId == s.Id
+                && db.Vocaliases.Any(v =>
+                    v.PartidoId == c.PartidoId
+                    && v.InicioReal != null
+                    && v.InicioReal < fecha)));
     }
 
     public async Task<IReadOnlyList<IncidenciaSuspensionDto>> IncidenciasAsync(long vocaliaId, DateTime? inicio, CancellationToken ct)
     {
-        var sanciones = SuspendidasEn(inicio);
-        return await (from a in db.Alineaciones.AsNoTracking()
-                      join s in sanciones on a.JugadoresEquipo.JugadorId equals s.JugadorId
-                      where a.VocaliaId == vocaliaId && a.Participo
-                      select new IncidenciaSuspensionDto(s.Id, s.Jugador.Nombres, a.Equipo.Nombre))
-            .Distinct().OrderBy(x => x.Jugador).ThenBy(x => x.SancionId).ToListAsync(ct);
+        // Se materializa primero la alineación para evitar un Join sobre navegaciones
+        // compuesto con la subconsulta de sanciones (no traducible por EF Core).
+        var participantes = await db.Alineaciones.AsNoTracking()
+            .Where(a => a.VocaliaId == vocaliaId && a.Participo)
+            .Select(a => new
+            {
+                JugadorId = a.JugadoresEquipo.JugadorId,
+                EquipoNombre = a.Equipo.Nombre
+            })
+            .ToListAsync(ct);
+
+        if (participantes.Count == 0)
+            return Array.Empty<IncidenciaSuspensionDto>();
+
+        var jugadorIds = participantes.Select(p => p.JugadorId).Distinct().ToArray();
+
+        var sanciones = await SuspendidasEn(inicio)
+            .Where(s => jugadorIds.Contains(s.JugadorId))
+            .Select(s => new { s.Id, s.JugadorId, JugadorNombre = s.Jugador.Nombres })
+            .ToListAsync(ct);
+
+        if (sanciones.Count == 0)
+            return Array.Empty<IncidenciaSuspensionDto>();
+
+        return sanciones
+            .SelectMany(s => participantes
+                .Where(p => p.JugadorId == s.JugadorId)
+                .Select(p => new IncidenciaSuspensionDto(s.Id, s.JugadorNombre, p.EquipoNombre)))
+            .Distinct()
+            .OrderBy(x => x.Jugador)
+            .ThenBy(x => x.SancionId)
+            .ToList();
     }
 
     internal async Task<OperationResult> RegistrarCumplimientosAsync(long vocaliaId, long partidoId, long localId, long visitanteId,
